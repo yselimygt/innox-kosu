@@ -125,3 +125,8 @@ dialog,.kart,#gardirop,#kostumListe{scrollbar-width:thin;scrollbar-color:#12948a
 #kartAc,#kartAc2,#kartPaylas{background:var(--sari);box-shadow:0 4px 0 #c79a17;font-weight:800}#gunBolum{display:grid;gap:8px}
 #kartPen{text-align:center;width:min(400px,calc(100vw - 28px));max-height:94dvh}#kartResim{display:block;width:auto;height:auto;max-width:100%;max-height:min(62dvh,480px);margin:0 auto;border-radius:18px;box-shadow:0 4px 0 #0f3d4c33}
 @media(max-height:460px){#gunOyna{padding-block:2px}#gunEtiket{display:none}#kartPen{width:min(560px,calc(100vw - 28px));grid-template-columns:auto 1fr;align-items:center;column-gap:22px}#kartResim{grid-row:1/3;max-height:calc(94dvh - 52px)}#kartDurum{align-self:end}#kartPen .ikili{align-self:start;grid-template-columns:1fr}}
+
+/* ---- Tilki Gözü: yazılar yolu kapatmaz ---- */
+[data-goz] #uyari,[data-goz] #uyari.uzun{top:23%;font-size:18px;max-width:min(270px,60vw)}
+[data-goz] #esyaKart{scale:.82}
+@media(max-height:460px){[data-goz] #uyari,[data-goz] #uyari.uzun{top:4%}}
