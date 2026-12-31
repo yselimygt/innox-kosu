@@ -5,9 +5,9 @@ export const PARCA = 44, orta = k => k * PARCA + 48;
 // Bölgeler: 0 Mevlana, 1 Zafer, 2 Sille, 3 Ova, 4 Alaaddin Parkı, 5 Meram, 6 Kelebekler Vadisi, 7 Selçuklu, 8 Kampüs
 const IPLI = new Set([2, 4, 5, 6]);
 export const ESYA = {                    // koleksiyon: ad, çıktığı bölgeler, kısa not
-  sikke: { ad: 'Sikke', b: [0], not: 'Semazenlerin giydiği uzun keçe külah.' }, seker: { ad: 'Mevlana şekeri', b: [0, 1], not: 'Beyaz, ağızda dağılan Konya şekeri.' }, etliekmek: { ad: 'Etliekmek', b: [1, 7], not: 'Upuzun, incecik, taş fırından.' },
+  sikke: { ad: 'Sikke', b: [0], not: 'Semazenlerin giydiği uzun keçe külah.' }, seker: { ad: 'Mevlana şekeri', b: [0, 1, 8], not: 'Beyaz, ağızda dağılan Konya şekeri.' }, etliekmek: { ad: 'Etliekmek', b: [1, 7, 8], not: 'Upuzun, incecik, taş fırından.' },
   cini: { ad: 'Çini yıldız', b: [1, 4], not: 'Selçuklu saraylarını süsleyen sekiz köşeli çini.' }, testi: { ad: 'Sille testisi', b: [2], not: 'Sille’nin çömlekçi ustalarından.' }, basak: { ad: 'Buğday başağı', b: [3], not: 'Konya Ovası’nın altını.' },
-  gul: { ad: 'Park gülü', b: [4, 5], not: 'Alaaddin’in gül bahçesinden.' }, kasik: { ad: 'Tahta kaşık', b: [5, 2], not: 'Kaşık oyununun vazgeçilmezi.' }, kelebek: { ad: 'Kelebek', b: [6], not: 'Tropikal Kelebek Bahçesi’nden bir misafir.' }, bisiklet: { ad: 'Bisiklet', b: [7, 3], not: 'Konya, bisiklet yollarıyla bilinir.' },
+  gul: { ad: 'Park gülü', b: [4, 5], not: 'Alaaddin’in gül bahçesinden.' }, kasik: { ad: 'Tahta kaşık', b: [5, 2], not: 'Kaşık oyununun vazgeçilmezi.' }, kelebek: { ad: 'Kelebek', b: [6], not: 'Tropikal Kelebek Bahçesi’nden bir misafir.' }, bisiklet: { ad: 'Bisiklet', b: [7, 3, 8], not: 'Konya, bisiklet yollarıyla bilinir.' },
 };
 /** Etkinlik hazırlığı: dördü tamamlanınca sıradaki meydanda etkinlik başlar. */
 export const MALZEME = { afis: 'Afiş', kart: 'Yaka kartları', laptop: 'Sunum', ikram: 'Etliekmek ikramı' };
@@ -99,7 +99,7 @@ export class Oyun {
       else for (let q = bas; q < z + (tur[l] ? 3 : 5); q += 1.7) this.alevKoy(l, q, tur[l] ? .6 : .8);
     }
     if (bol && yol.length > 1) { const m = yol.find(q => q !== l); if (!tur[m]) for (let q = Math.max(bas, this.fiz[m + 1] + 2); q < z + 5; q += 1.7) this.alevKoy(m, q, .8); }
-    if (z > this.esyaUz) { const A = Object.keys(ESYA).filter(k => ESYA[k].b.includes(B.b)), y2 = yol[Math.floor(r() * yol.length)]; this.esya.push({ id: this.no++, tip: A[Math.floor(r() * A.length)], serit: y2, z: Math.max(this.oncekiUz + 6, z - 8), y: 1.1 }); this.esyaUz = z + 300 + r() * 200; }
+    if (z > this.esyaUz) { const A = Object.keys(ESYA).filter(k => ESYA[k].b.includes(B.b)), y2 = yol[Math.floor(r() * yol.length)]; if (A.length) this.esya.push({ id: this.no++, tip: A[Math.floor(r() * A.length)], serit: y2, z: Math.max(this.oncekiUz + 6, z - 8), y: 1.1 }); this.esyaUz = z + 300 + r() * 200; }
     else if (z > this.malUz && this.eksik.length) { const A = this.eksik.filter(k => !this.esya.some(e => e.tip === k && !e.al)); if (A.length) { this.esya.push({ id: this.no++, tip: A[Math.floor(r() * A.length)], serit: yol[Math.floor(r() * yol.length)], z: Math.max(this.oncekiUz + 6, z - 7), y: 1.1, mal: true }); this.malUz = z + 55 + r() * 35; } }
     if (z > this.gucUz) {
       const g = ['miknatis', 'kalkan', 'ikikat', 'roket'], y2 = yol[Math.floor(r() * yol.length)];
