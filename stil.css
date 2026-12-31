@@ -100,3 +100,7 @@ dialog,.kart,#gardirop,#kostumListe{scrollbar-width:thin;scrollbar-color:#12948a
 @media(max-height:460px){.secim button{min-height:52px;padding:4px 2px}}
 @media(min-aspect-ratio:8/10){.logo{filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 10px #ffffffd9)}}
 @media(min-aspect-ratio:8/10) and (min-height:600px){.logo{width:250px;height:62px}}
+
+/* ---- mod seçimi ---- */
+#mod{grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:var(--mor);border-radius:18px;pointer-events:auto}#mod span{min-height:44px;background:none;box-shadow:none;color:var(--krem);font-weight:800;font-size:17px}#mod input:checked+span{background:var(--krem);color:var(--mor)}
+@media(max-height:460px) and (min-aspect-ratio:8/10){#mod span{min-height:36px}[data-ekran=menu] #menu{gap:8px;justify-content:flex-end;padding-bottom:calc(var(--dip) + 4px)}#menu h1{font-size:34px}#menu .rekor{margin-top:2px}.alt{gap:8px}#menu .ana{min-height:50px;padding-block:6px}}

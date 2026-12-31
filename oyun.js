@@ -8,7 +8,7 @@ import { Sahne, MEVSIM } from './sahne.js';
 import { sesAc, sesKis, cal, muzik } from './ses.js';
 
 const $ = i => document.getElementById(i), sayi = n => Math.floor(n).toLocaleString('tr-TR'), ANAHTAR = 'innox-kosu-1';
-const kayit = { rekor: 0, kese: 0, seviye: {}, carpan: 1, set: 0, ilerleme: [0, 0, 0], ses: true, kostum: [], giyilen: {}, zorluk: 'normal', hassas: 26, muzik: true, titresim: true, rumuz: '', rekorM: 0, kosular: [], goruntu: 'oto', mevsim: -1, album: {}, gun: null, seri: 0, anlatildi: false, uye: 0, etkinlik: 0 };
+const kayit = { rekor: 0, kese: 0, seviye: {}, carpan: 1, set: 0, ilerleme: [0, 0, 0], ses: true, kostum: [], giyilen: {}, zorluk: 'normal', hassas: 26, muzik: true, titresim: true, rumuz: '', rekorM: 0, kosular: [], goruntu: 'oto', mevsim: -1, album: {}, gun: null, seri: 0, anlatildi: false, uye: 0, etkinlik: 0, mod: 'klasik', rekorGoz: 0 };
 try { Object.assign(kayit, JSON.parse(localStorage.getItem(ANAHTAR) || '{}')); } catch { /* kayıt yoksa sıfırdan başlar */ }
 const sakla = () => { try { localStorage.setItem(ANAHTAR, JSON.stringify(kayit)); } catch { /* gizli pencere */ } };
 
@@ -79,14 +79,16 @@ function skorCiz() {
   if (!$('skorlar').open) return; const s = skor, bos = s.durum === 'hazir' && !s.liste.length;
   $('skorDurum').textContent = { yok: 'Ortak tablo burada açılamıyor. Koşuların bu cihazda saklanıyor.', bekle: 'Ortak tablo yükleniyor.', gec: 'Ortak tabloya henüz ulaşılamadı, denemeye devam ediyorum.', hata: 'Ortak tablo şu an açılamıyor. Koşuların bu cihazda saklanıyor.' }[s.durum] || (s.gonderilemedi ? 'Skorun gönderilemedi. Tabloyu görebilirsin ama yazma iznin olmayabilir.' : !s.yazar ? 'Tabloyu görebilirsin, skor göndermek için oyunun sahibinin sana katkı izni vermesi gerekiyor.' : bos ? 'Tablo boş. Rumuzunu kaydet ve ilk skoru sen bırak.' : kayit.rumuz ? 'Rekor kırdıkça satırın güncellenir.' : 'Rumuzunu kaydedersen rekorun tabloya eklenir ve oyunu açanlar görür.');
   $('katil').hidden = !(s.durum === 'hazir' && s.yazar); $('skorListe').replaceChildren(...(s.durum === 'hazir' ? s.liste.map((x, i) => satir(i + 1, x.ad, x.p, x.ben)) : []));
-  $('yerelBaslik').hidden = !kayit.kosular.length; $('yerelListe').replaceChildren(...kayit.kosular.map((x, i) => satir(i + 1, `${sayi(x.m)} m, ${ZORLUK[x.z]?.ad || 'Normal'}`, x.p)));
+  $('yerelBaslik').hidden = !kayit.kosular.length; $('yerelListe').replaceChildren(...kayit.kosular.map((x, i) => satir(i + 1, `${sayi(x.m)} m, ${ZORLUK[x.z]?.ad || 'Normal'}${x.g ? ', Tilki Gözü' : ''}`, x.p)));
 }
 function skorAc() { $('rumuz').value = kayit.rumuz; pencereAc('skorlar'); skorCiz(); }
 $('katil').addEventListener('submit', e => { e.preventDefault(); const ad = $('rumuz').value.replace(/\s+/g, ' ').trim().slice(0, 16); if (!ad) { $('rumuz').focus(); return; } kayit.rumuz = ad; sakla(); cal('tik'); if (!kayit.rekor) $('skorDurum').textContent = 'Rumuzun kaydedildi. İlk koşunun skoru tabloya eklenecek.'; else skor.gonder(ad, kayit.rekor, kayit.rekorM).then(ok => ok && skorCiz()); });
 
 // ------------------------------------------------------------------ ayarlar
 function ayarCiz() { for (const r of $('ayarlar').querySelectorAll('[type=radio]')) r.checked = String(kayit[r.name]) === r.value; $('muzikAc').checked = kayit.muzik; $('titresim').checked = kayit.titresim; const z = ZORLUK[kayit.zorluk]; $('zorlukNot').textContent = kayit.zorluk === 'normal' ? 'Standart hız ve puan.' : `Hız %${Math.round(z.hiz * 100)}, puan %${Math.round(z.puan * 100)}.`; }
+$('mod').addEventListener('change', e => { kayit.mod = e.target.value; sakla(); sesAc(); cal('tik'); modCiz(); S.oyna(kayit.mod === 'goz' ? 'El_Sallama' : 'Sevinme', .25); });
 $('ayarlar').addEventListener('change', e => { const t = e.target; if (t.type === 'radio') kayit[t.name] = t.name === 'hassas' || t.name === 'mevsim' ? +t.value : t.value; else if (t.id === 'muzikAc') kayit.muzik = t.checked; else kayit.titresim = t.checked; if (t.name === 'goruntu') S.kaliteSec(kayit.goruntu); if (t.name === 'mevsim') S.mevsimSec = kayit.mevsim; sakla(); ayarCiz(); });
+const rekorAd = () => (O.goz ? 'rekorGoz' : 'rekor'), modCiz = () => { for (const r of document.querySelectorAll('[name=mod]')) r.checked = r.value === kayit.mod; $('rekor').textContent = sayi(kayit.mod === 'goz' ? kayit.rekorGoz : kayit.rekor); };
 const pencereAc = i => { $(i).showModal(); $(i).scrollTop = 0; };
 const titre = n => { if (kayit.titresim) navigator.vibrate?.(n); };
 
@@ -96,8 +98,8 @@ let eklenen = 0;                      // bu koşuda keseye aktarılmış alev
 let yavas = 0, S, O = new Oyun(7), ekran = 'yukle', birikim = 0, son = 0, canlanma = 0, uyariT;
 const git = e => { ekran = e; document.body.dataset.ekran = e; };
 function duyur(y, sure = 1700) { const u = $('uyari'); u.textContent = y; u.classList.toggle('uzun', y.length > 24); u.classList.add('gor'); clearTimeout(uyariT); uyariT = setTimeout(() => u.classList.remove('gor'), sure); }
-function menu() { muzik(false); O = new Oyun(7); S.temizle(); dostHazir = false; S.dostMenu = false; $('dostNot').hidden = true; $('rekor').textContent = sayi(kayit.rekor); git('menu'); S.oyna('El_Sallama', .2); $('oyna').focus({ preventScroll: true }); }
-function basla(tohum) { sesAc(); muzik(kayit.muzik); document.activeElement?.blur?.(); O = new Oyun(Number.isInteger(tohum) ? tohum : Date.now(), kayit.seviye, kayit.zorluk); O.carpan = kayit.carpan; sayilan = {}; eklenen = 0; canlanma = 0; birikim = 0; geri = 0; yavas = 0; $('geri').className = ''; S.temizle(); S.dostMenu = false; if (dostHazir) { dostHazir = false; const bu = O; setTimeout(() => O === bu && O.dostCagir(), 1300); } S.gecis = 1.1; S.oyna('Kosu', .3); $('uyari').classList.remove('gor'); git('kos'); bolge = 0; mevsim = S.mevsimAl(O); $('yonler').className = ''; $('esyaKart').classList.remove('gor'); hazirlikCiz(); setTimeout(() => ekran === 'kos' && duyur(BOLGE[0]), 900); if (!kayit.anlatildi) { kayit.anlatildi = true; sakla(); } }
+function menu() { muzik(false); O = new Oyun(7); S.temizle(); dostHazir = false; S.dostMenu = false; $('dostNot').hidden = true; modCiz(); git('menu'); S.oyna('El_Sallama', .2); $('oyna').focus({ preventScroll: true }); }
+function basla(tohum) { sesAc(); muzik(kayit.muzik); document.activeElement?.blur?.(); O = new Oyun(Number.isInteger(tohum) ? tohum : Date.now(), kayit.seviye, kayit.zorluk); O.carpan = kayit.carpan; O.goz = S.gozMod = kayit.mod === 'goz'; sayilan = {}; eklenen = 0; canlanma = 0; birikim = 0; geri = 0; yavas = 0; $('geri').className = ''; S.temizle(); S.dostMenu = false; if (dostHazir) { dostHazir = false; const bu = O; setTimeout(() => O === bu && O.dostCagir(), 1300); } S.gecis = 1.1; S.oyna('Kosu', .3); $('uyari').classList.remove('gor'); git('kos'); bolge = 0; mevsim = S.mevsimAl(O); $('yonler').className = ''; $('esyaKart').classList.remove('gor'); hazirlikCiz(); setTimeout(() => ekran === 'kos' && duyur(BOLGE[0]), 900); if (!kayit.anlatildi) { kayit.anlatildi = true; sakla(); } }
 function durdur() { if (ekran === 'kos' && !O.bitti) { geri = 0; $('geri').className = ''; git('dur'); muzik(false); $('surdur').focus({ preventScroll: true }); } }
 function surdur() { if (ekran !== 'dur') return; document.activeElement?.blur?.(); git('kos'); O.p.koruma = Math.max(O.p.koruma, .8); sayimBasla(); }
 // Duraklatmadan ve canlanmadan sonra 3, 2, 1 sayılır; oyuncu hazır olunca koşu sürer.
@@ -110,12 +112,13 @@ function gecisle(f) { if (az) return f(); if (geciyor) return; geciyor = true; c
 /** Bitiş kartındaki puan sıfırdan sayarak çıkar. */
 function puanSay(p) { const e = $('sonPuan'), bu = O; if (az) { e.textContent = sayi(p); return; } const t0 = performance.now() + 250, adim = t => { if (O !== bu) return; const u = Math.min(1, Math.max(0, (t - t0) / 800)); e.textContent = sayi(p * (1 - (1 - u) ** 3)); if (u < 1) requestAnimationFrame(adim); }; requestAnimationFrame(adim); }
 function rekorYaz(p) {
-  const m = Math.floor(O.p.d); if (p > 0) { if (O.satir) kayit.kosular = kayit.kosular.filter(x => x.t !== O.satir); O.satir = Date.now(); kayit.kosular = [...kayit.kosular, { p, m, z: kayit.zorluk, t: O.satir }].sort((a, b) => b.p - a.p).slice(0, 5); }
+  const m = Math.floor(O.p.d); if (p > 0) { if (O.satir) kayit.kosular = kayit.kosular.filter(x => x.t !== O.satir); O.satir = Date.now(); kayit.kosular = [...kayit.kosular, { p, m, z: kayit.zorluk, t: O.satir, ...(O.goz && { g: 1 }) }].sort((a, b) => b.p - a.p).slice(0, 5); }
+  if (O.goz) { kayit.rekorGoz = Math.max(kayit.rekorGoz, p); return; }   // iki modun rekoru ayrı durur
   if (p > kayit.rekor) { kayit.rekor = p; kayit.rekorM = m; skor.gonder(kayit.rumuz, p, m); }
 }
 function bitir() {
-  muzik(false); gorevIsle(); kayit.kese += O.toplanan - eklenen; eklenen = O.toplanan; const p = Math.floor(O.puan), yeni = p > kayit.rekor; rekorYaz(p); sakla();
-  $('bittiBaslik').textContent = { dron: 'Yakalandın!', ucurum: 'Halatı kaçırdın!', duvar: 'Köşeyi kaçırdın!' }[O.bitti] || 'Çarptın!'; $('sonPuan').textContent = az ? sayi(p) : '0'; $('sonRekor').textContent = 'Rekorun ' + sayi(kayit.rekor); $('sonRekor').hidden = yeni; $('yeniRekor').hidden = !yeni;
+  muzik(false); gorevIsle(); kayit.kese += O.toplanan - eklenen; eklenen = O.toplanan; const p = Math.floor(O.puan), yeni = p > kayit[rekorAd()]; rekorYaz(p); sakla();
+  $('bittiBaslik').textContent = { dron: 'Yakalandın!', ucurum: 'Halatı kaçırdın!', duvar: 'Köşeyi kaçırdın!' }[O.bitti] || 'Çarptın!'; $('sonPuan').textContent = az ? sayi(p) : '0'; $('sonRekor').textContent = 'Rekorun ' + sayi(kayit[rekorAd()]); $('sonRekor').hidden = yeni; $('yeniRekor').hidden = !yeni;
   $('sonMesafe').textContent = sayi(O.p.d) + ' m'; $('sonAlev').textContent = sayi(O.toplanan); $('sonUye').textContent = '+' + sayi(O.yeniUye || 0);
   const f = 100 * 2 ** canlanma, c = $('canlan'); c.hidden = kayit.kese < f; c.textContent = `${sayi(f)} alevle devam et`; c.dataset.f = f;
   const bu = O; $('yonler').className = ''; S.oyna(O.bitti === 'ucurum' ? 'Zipla' : 'Carpma', .06); setTimeout(() => { if (O === bu && O.bitti) { git('bitti'); puanSay(p); $('tekrar').focus({ preventScroll: true }); if (yeni && O.bitti !== 'ucurum') setTimeout(() => { if (O === bu && ekran === 'bitti') { S.oyna('Sevinme', .3); S.konfeti(O.p); cal('gorev'); } }, 500); } }, 1100); yavas = .5;

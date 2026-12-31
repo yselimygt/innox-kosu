@@ -10,6 +10,7 @@ import { GUNES, yolMalzeme } from './yol.js';
 import { PARCA, BOLGE_BOY, parca, parcaSec } from './konya.js';
 import { KOSTUM } from './kostum.js';
 import { Hareket } from './hareket.js';
+import { Goz } from './goz.js';
 import { Kopek, SIRT } from './kopek.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), OLCEK = 1.7, PARCA_N = 6, ASKI = 2.42, HALAT = 58, YUKARI = new THREE.Vector3(0, 1, 0);
@@ -132,7 +133,7 @@ export class Sahne {
     // Hız çizgileri: roketteyken ve çok hızlıyken kameranın çevresinden akar.
     const cz = []; for (let i = 0; i < 26; i++) { const a = i * 2.4, q = 3.2 + (i * 7 % 10) * .28; cz.push(new THREE.PlaneGeometry(.035, 5).rotateX(-Math.PI / 2).rotateZ(a + Math.PI / 2).translate(Math.cos(a) * q, Math.sin(a) * q, -(i * 13 % 26) * 1.6)); }
     this.hizMat = new THREE.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, fog: false }); this.hizCiz = new THREE.Mesh(birles(cz.map(q => { q.deleteAttribute('uv'); q.deleteAttribute('normal'); return q; })), this.hizMat); this.hizCiz.frustumCulled = false; this.hizCiz.renderOrder = 11; S.add(this.hizCiz);
-    this.tilki = new THREE.Group(); S.add(this.tilki); this.t = 0; this.kam = V(0, 1.6, 4.4); this.bak = V(0, 1, 0); this.kp = V(0, 0, 0); this.bk = V(0, 0, 0); this.gv = V(0, 0, 0); this.sars = 0; this.kareler = []; this.m = new THREE.Object3D(); this.ezil = 0; this.yerdeydi = true;
+    this.goz = new Goz(this.giysiMat = this.kenarIsik(new THREE.MeshLambertMaterial({ vertexColors: true }), true)); this.K.add(this.goz.g); S.add(this.K); this.gozMod = false; this.gozT = 0; this.gozY = 1.22; this.gizli = false; this.tilki = new THREE.Group(); S.add(this.tilki); this.t = 0; this.kam = V(0, 1.6, 4.4); this.bak = V(0, 1, 0); this.kp = V(0, 0, 0); this.bk = V(0, 0, 0); this.gv = V(0, 0, 0); this.sars = 0; this.kareler = []; this.m = new THREE.Object3D(); this.ezil = 0; this.yerdeydi = true;
     this.basamak = matchMedia('(pointer:coarse)').matches ? 1 : 0; this.kaliteUygula(this.basamak);
   }
   /** Parça geometrisini ilk istendiğinde üretir; kalanlar menüde boş zamanda hazırlanır. */
@@ -145,8 +146,8 @@ export class Sahne {
   /** Açılışta ilk bölgeyi ve bütün yol dokularını hazırlar; koşu başlarken takılma olmaz. */
   async ilkHazirlik(o) { for (const b of [0, 2, 3, 4]) { this.R.initTexture(yolMalzeme(b).map); await new Promise(r => setTimeout(r)); } while (this.bekleyen[0]?.[0] === 0) { this.parcaAl(...this.bekleyen.shift()); await new Promise(r => setTimeout(r)); }
     // Kalkan, dron, halat gibi sonradan çıkanlar da bir kez çizilir; gölgelendiriciler koşu sırasında derlenmez.
-    this.ciz(0, o, 'kos'); const gizli = [], kirp = []; this.S.traverse(q => { if (!q.visible) { gizli.push(q); q.visible = true; } if (q.frustumCulled) { kirp.push(q); q.frustumCulled = false; } }); this.R.render(this.S, this.K);
-    for (const q of gizli) q.visible = false; for (const q of kirp) q.frustumCulled = true; this.temizle();
+    this.ciz(0, o, 'kos'); const gizli = [], kirp = [], bos = []; this.S.traverse(q => { if (q.isMesh && !q.geometry.attributes.position?.count) { if (q.visible) bos.push(q); q.visible = false; return; } if (!q.visible) { gizli.push(q); q.visible = true; } if (q.frustumCulled) { kirp.push(q); q.frustumCulled = false; } }); this.R.render(this.S, this.K);
+    for (const q of gizli) q.visible = false; for (const q of bos) q.visible = true; for (const q of kirp) q.frustumCulled = true; this.temizle();
   }
   async yukle(ilerle) {
     const L = new GLTFLoader(); L.register(p => { p.textureLoader = new THREE.TextureLoader(p.options.manager); return { name: 'innox_doku' }; });
@@ -174,7 +175,7 @@ export class Sahne {
     this.giysi ||= {};
     for (const yuva of ['bas', 'goz', 'boyun']) {
       const ad = KOSTUM[giyilen[yuva]] ? giyilen[yuva] : null, e = this.giysi[yuva]; if (e?.ad === ad) continue; if (e?.m) { e.m.removeFromParent(); e.m.geometry.dispose(); }
-      let m = null; if (ad) { m = new THREE.Mesh(KOSTUM[ad].yap(), this.giysiMat ||= this.kenarIsik(new THREE.MeshLambertMaterial({ vertexColors: true }), true)); m.castShadow = true; m.frustumCulled = false; this.kemik[yuva === 'boyun' ? 'gogus' : 'bas'].add(m); } this.giysi[yuva] = { ad, m };
+      let m = null; if (ad) { m = new THREE.Mesh(KOSTUM[ad].yap(), this.foxMat ||= this.kenarIsik(new THREE.MeshLambertMaterial({ vertexColors: true }), true)); m.castShadow = true; m.frustumCulled = false; this.kemik[yuva === 'boyun' ? 'gogus' : 'bas'].add(m); } this.giysi[yuva] = { ad, m };
     }
   }
   oyna(ad, gec, hiz) { this.h?.oyna(ad, gec, hiz); }
@@ -191,13 +192,13 @@ export class Sahne {
   boyut() { const w = innerWidth, h = innerHeight; this.R.setSize(w, h, false); this.K.aspect = w / h; this.dikey = w / h < .8; this.fov = this.dikey ? 66 : 54; this.K.fov = this.fov; this.K.updateProjectionMatrix(); }
   al(ad, geo, mat = MAT) { const m = (this.havuz[ad] ||= []).pop() || new THREE.Mesh(geo, mat); m.frustumCulled = false; m.havuzAd = ad; m.castShadow = m.receiveShadow = mat !== this.haleFar && mat !== this.ikazMat; m.visible = true; m.rotation.set(0, 0, 0); if (!m.parent) { if (mat === this.haleFar) m.renderOrder = 10; this.S.add(m); } return m; }
   sal(L) { for (const m of L) { m.visible = false; this.havuz[m.havuzAd].push(m); } }
-  temizle() { for (const L of this.canli.values()) this.sal(L); this.canli.clear(); this.toz.length = 0; this.dronZ = this.kopekZ = 9; this.binY = 0; this.sapma = this.on = this.gokYaw = this.gunYaw = this.dususT = this.kolE = 0; this.ucan.length = 0; this.geriT = 0; this.sonX = null; this.kDus.sifirla(); this.h?.sifirla(); this.yerdeydi = true; this.roketteydi = false; }
+  temizle() { for (const L of this.canli.values()) this.sal(L); this.canli.clear(); this.toz.length = 0; this.dronZ = this.kopekZ = 9; this.binY = 0; this.sapma = this.on = this.gokYaw = this.gunYaw = this.dususT = this.kolE = 0; this.ucan.length = 0; this.geriT = 0; this.sonX = null; this.kDus.sifirla(); this.h?.sifirla(); this.gozT = 0; this.goz.ilk = true; this.yerdeydi = true; this.roketteydi = false; }
   /** Kemiği dünyada verilen yöne çevirir (halata tutunan kollar için). */
   yonelt(k, x) { if (!k) return; const v = this.gv.set(x, 1, 0).normalize(), a = this.q1 ||= new THREE.Quaternion(), b = this.q2 ||= new THREE.Quaternion(); k.parent.getWorldQuaternion(a).invert(); k.quaternion.copy(a.multiply(b.setFromUnitVectors(YUKARI, v))); k.updateMatrixWorld(true); }
   mevsimAl(o) { return this.mevsimSec >= 0 ? this.mevsimSec : (this.mevsimBas + (o.p.kol >> 1)) % 4; }
-  sac(n, x, y, z, renk, h = 4, r = .12, omur = .5) { for (let i = 0; i < n && this.toz.length < 180; i++) this.toz.push({ x, y, z, vx: (Math.random() - .5) * h, vy: Math.random() * h * .9, vz: (Math.random() - .5) * h, r: r * (.6 + Math.random() * .7), t: omur, o: omur, c: this.renkAl(renk), g: 9 }); }
+  sac(n, x, y, z, renk, h = 4, r = .12, omur = .5) { if (this.gizli) { z -= 1.9; r *= .6; } for (let i = 0; i < n && this.toz.length < 180; i++) this.toz.push({ x, y, z, vx: (Math.random() - .5) * h, vy: Math.random() * h * .9, vz: (Math.random() - .5) * h, r: r * (.6 + Math.random() * .7), t: omur, o: omur, c: this.renkAl(renk), g: 9 }); }
   /** Açılıp sönen ışık halkası. */
-  patla(x, y, z, renk, boy = 1.6, sure = .38) { if (this.halkalar.length < 16) this.halkalar.push({ x, y, z, c: this.renkAl(renk), b: boy, t: 0, s: sure }); }
+  patla(x, y, z, renk, boy = 1.6, sure = .38) { if (this.gizli) { z -= 2.6; this.goz.uzan = 1; } if (this.halkalar.length < 16) this.halkalar.push({ x, y, z, c: this.renkAl(renk), b: boy, t: 0, s: sure }); }
   konfeti(p) { for (const c of ['#f49f20', '#dc3030', '#ffffff', '#ffd34d']) for (const x of [-3, 0, 3]) this.sac(10, p.x + x, p.y + 2.5 + Math.abs(x) * .3, -5, c, 9, .16, 1.5); }
   alevUc(a, d) { if (this.ucan.length < 24) this.ucan.push({ x: a.serit * SERIT, y: a.y, z: d - a.z, t: 0 }); }
   renkAl(r) { return this.renkler[r] ||= C(r); }
@@ -236,9 +237,12 @@ export class Sahne {
     this.haleFar.guc.value = .8 + .2 * Math.sin(t * 9); this.ikazMat.color.copy(this.renkAl(this.az || t % .5 < .3 ? '#fffbe0' : '#ffb400'));
     for (const [id, L] of this.canli) if (!var_.has(id)) { this.sal(L); this.canli.delete(id); }
     let n = 0; const m = this.m; m.rotation.set(0, 0, 0);
-    for (const c of o.alev) { if (c.al || c.z - d > 120 || c.z < d - 5 || n >= 260) continue; c.no ??= o.bacakBul(c.z).no; if (!yerlestir(o, m, c.serit * SERIT, c.y + .08 * Math.sin(t * 5 + c.z), c.z, c.no)) continue; m.rotation.y = t * 3.2 - c.z * .25; { const f = Math.sin(t * 11 + c.z * 2.3) * .07; m.scale.set(.76 - f * .5, .8 + f, .76 - f * .5); } m.updateMatrix(); this.alevler.setMatrixAt(n++, m.matrix); }
+    for (const c of o.alev) { if (c.al || c.z - d > 120 || c.z < d - 5 || n >= 260) continue; c.no ??= o.bacakBul(c.z).no; if (!yerlestir(o, m, c.serit * SERIT, c.y + .08 * Math.sin(t * 5 + c.z), c.z, c.no)) continue; m.rotation.y = t * 3.2 - c.z * .25; { const f = Math.sin(t * 11 + c.z * 2.3) * .07; m.scale.set(.76 - f * .5, .8 + f, .76 - f * .5); if (this.gizli) m.scale.multiplyScalar(Math.min(1, Math.max(.34, (c.z - d) / 11))); } m.updateMatrix(); this.alevler.setMatrixAt(n++, m.matrix); }
     for (let i = this.ucan.length; i--;) { const c = this.ucan[i], u = c.t += dt / .17; if (u >= 1 || n >= 260) { this.ucan.splice(i, 1); continue; } const k = u * u; m.position.set(c.x + (p.x - c.x) * k, c.y + (p.y + .95 - c.y) * k + Math.sin(u * Math.PI) * .25, c.z * (1 - k) - .25); m.rotation.y = t * 9; m.scale.setScalar(.85 * (1 - k * .75)); m.updateMatrix(); this.alevler.setMatrixAt(n++, m.matrix); }
     this.alevler.count = this.alevHale.count = n; this.alevHale.visible = Q[4]; this.alevler.instanceMatrix.needsUpdate = true;
+    // Tilki Gözü: kamera koşu başlarken başın içine girer, çarpınca dışarı çıkar
+    this.h && (this.h.numarasiz = this.gozMod && !this.menude); this.gozT = this.menude ? 0 : Math.min(1, Math.max(0, this.gozT + (durum === 'dur' ? 0 : this.gozMod && !o.bitti ? dt / .8 : -dt / .4))); const G = this.gozT * this.gozT * (3 - 2 * this.gozT), gizli = G > .86;
+    if (gizli !== this.gizli) { this.gizli = gizli; this.goz.g.visible = gizli; this.goz.ilk = true; this.tilki.traverse(q => { if (q.isMesh) for (const w of [].concat(q.material)) w.colorWrite = w.depthWrite = !gizli; }); }   // gölgesi kalsın diye yalnız rengi kapanır
     // Innox
     const T = this.tilki; this.dususT = o.bitti === 'ucurum' && durum === 'bitti' ? this.dususT + dt : 0; T.position.set(p.x, p.y - 12 * this.dususT ** 2, -Math.min(1.6, this.dususT * 5)); const hedefY = this.menude ? .18 : durum === 'bitti' ? .3 : Math.PI; T.rotation.y += (hedefY - T.rotation.y) * yumus(9);
     const binek = durum !== 'menu' && !o.bitti && o.sure.dost > 0 && !p.ip && !(p.roket > 0); this.binY += ((binek ? SIRT + (this.h?.numara ? .45 : 0) : 0) - this.binY) * yumus(binek ? 9 : 14); T.position.y += this.binY * (this.menude ? 0 : 1);
@@ -248,21 +252,22 @@ export class Sahne {
       if (this.yerdeydi && havada && p.vy > 4) { const r = Math.random(); if (p.y > 1.4 || r < .22) this.h.numaraYap('takla', p.y > 1.4 ? .72 : .6); else if (r < .36) this.h.numaraYap('burgu', .55); }
       if (p.roket > 0 && !this.roketteydi) this.h.numaraYap('varil', .7); this.roketteydi = p.roket > 0;
       const yan = p.serit * SERIT - p.x; T.rotation.z += (yan * -.13 * (this.az ? .4 : 1) - T.rotation.z) * yumus(14); T.rotation.y = T.rotation.y + (Math.PI - yan * .22 - T.rotation.y) * yumus(16);
-      if (p.roket > 0) this.oyna('Ucus', .22); else if (p.ip) this.oyna('Bekleme', .16, 1.6); else if (p.kay > 0) this.oyna('Kayma', .1, 1.6); else if (!p.yerde) this.oyna('Zipla', .1, .9); else if (binek) this.oyna('Bekleme', .2, 1.6); else this.oyna('Kosu', .15, 1.15 + o.hiz(d) / 28);
-      if (p.yerde && !(p.kay > 0) && !this.az && !binek) { const a = this.h.klip.Kosu, f = a.time / a.getClip().duration * 2 | 0; if (f !== this.adimF) { this.adimF = f; this.sac(2, p.x + (f ? .17 : -.17), p.y + .06, .12, '#e9dcc6', 1.7, .07, .3); } }   // ayak basınca toz
-      if (this.uc) { const w = this.uc.getWorldPosition(this.gv); if ((this.izT = (this.izT || 0) + dt) > .035) { this.izT = 0; this.toz.push({ x: w.x, y: w.y, z: w.z, vx: (Math.random() - .5) * .6, vy: .7, vz: o.hiz(d) * .35, r: .1 + Math.random() * .06, t: .42, o: .42, c: this.renkAl(p.roket > 0 ? '#aaffe6' : '#36e3b4'), g: 0 }); if (p.roket > 0) this.sac(2, p.x, p.y + .4, .8, '#36e3b4', 3, .2, .4); if (p.kay > 0) this.sac(2, p.x, .1, .5, '#e9dcc6', 3, .1, .35); } }
+      if (p.roket > 0) this.oyna('Ucus', .22); else if (p.kay > 0) this.oyna('Kayma', .1, 1.6); else if (!p.yerde) this.oyna('Zipla', .1, .9); else this.oyna('Kosu', .15, 1.15 + o.hiz(d) / 28);
+      if (p.yerde && !(p.kay > 0) && !this.az && !binek && !this.gizli) { const f = Math.floor((this.h.poz.faz - .08) * 2) & 1; if (f !== this.adimF) { this.adimF = f; this.sac(2, p.x + (f ? .14 : -.14), p.y + .06, .12, '#e9dcc6', 1.7, .07, .3); } }   // ayak basınca toz
+      if (this.uc && !this.gizli) { const w = this.uc.getWorldPosition(this.gv); if ((this.izT = (this.izT || 0) + dt) > .035) { this.izT = 0; this.toz.push({ x: w.x, y: w.y, z: w.z, vx: (Math.random() - .5) * .6, vy: .7, vz: o.hiz(d) * .35, r: .1 + Math.random() * .06, t: .42, o: .42, c: this.renkAl(p.roket > 0 ? '#aaffe6' : '#36e3b4'), g: 0 }); if (p.roket > 0) this.sac(2, p.x, p.y + .4, .8, '#36e3b4', 3, .2, .4); if (p.kay > 0) this.sac(2, p.x, .1, .5, '#e9dcc6', 3, .1, .35); } }
       if (durum === 'kos' && p.kay > 0 && p.yerde && !this.az && Math.random() < dt * 40) this.sac(1, p.x + (Math.random() - .5) * .5, p.y + .08, -.2, '#efe2cb', 2.6, .11, .35);
     if (p.yerde && !this.yerdeydi) { const g = Math.min(1, Math.max(0, -(this.sonVy || 0) - 9) / 9); this.ezil = 1; this.sac(7 + g * 9 | 0, p.x, p.y + .1, .2, '#efe2cb', 3.4 + g * 2, .13, .4); if (!this.az) this.kDus.v -= .5 + g * 1.7; } this.yerdeydi = p.yerde; this.sonVy = p.vy;
     } else T.rotation.z *= 1 - yumus(8);
     T.rotation.x += ((p.ip ? -.32 + Math.sin(t * 5) * .07 : egim(o, d) * (1 - KALAN) * yk) - T.rotation.x) * yumus(p.ip ? 8 : 20); if (p.ip) T.rotation.z += Math.sin(t * 3.1) * .004;
     this.ezil = Math.max(0, this.ezil - dt * 6); const ez = this.az ? 0 : Math.sin(this.ezil * Math.PI) * .13 - (durum === 'kos' && havada ? Math.min(.07, Math.abs(p.vy) * .006) : 0); T.scale.set(1 + ez * .6, 1 - ez, 1 + ez * .6);
-    const yanip = p.koruma > 0 && !(o.sure.dost > 0) && durum === 'kos' && !(p.roket > 0) && Math.sin(t * 34) > .3; T.visible = !yanip; if (this.h) { const hg = Math.min(1, Math.max(0, (o.hiz(d) - 13) / 17)); this.h.guncelle(durum === 'dur' ? 0 : dt, { yan: -vyan, dik: havada ? p.vy : 0, hiz: hg, viraj: durum === 'kos' ? THREE.MathUtils.clamp(yon(o, d + 14) - yon(o, d), -.4, .4) : 0, yer: p.yerde, kay: durum === 'kos' && p.kay > 0, kos: durum === 'kos', bin: binek, menu: this.menude, vitrin: this.vitrin }); const on = Math.cos(T.rotation.y) > -.55 || !!this.h.numara; if (on !== this.yuzAcik) { this.yuzAcik = on; for (const m of this.yuz) m.visible = on; } }
-    this.tutamac.visible = !!p.ip; if (p.ip && this.kollar) { T.updateMatrixWorld(true); this.kolYon = Math.sign(p.x - this.kollar[0].getWorldPosition(this.gv).x) || 1; this.kollar.forEach((k, i) => this.yonelt(k, (i < 2 ? 1 : -1) * (i % 2 ? -.5 : -1.7) * this.kolYon)); this.tutamac.position.set(p.x, p.y + ASKI, 0); }
+    const yanip = p.koruma > 0 && !(o.sure.dost > 0) && durum === 'kos' && !(p.roket > 0) && Math.sin(t * 34) > .3; T.visible = !yanip; if (this.h) { const hg = Math.min(1, Math.max(0, (o.hiz(d) - 13) / 17)); this.h.guncelle(durum === 'dur' ? 0 : dt, { yan: -vyan, dik: havada ? p.vy : 0, hiz: hg, viraj: durum === 'kos' ? THREE.MathUtils.clamp(yon(o, d + 14) - yon(o, d), -.4, .4) : 0, yer: p.yerde, kay: durum === 'kos' && p.kay > 0, uc: p.roket > 0, ip: !!p.ip, bitti: durum === 'bitti' && o.bitti, kovala: o.kovala > 0 && !(o.sure.dost > 0), bakYon: p.serit > 0 ? 1 : -1, kos: durum === 'kos', bin: binek, menu: this.menude, vitrin: this.vitrin }); const on = Math.cos(T.rotation.y) > -.55 || !!this.h.numara || this.h.poz.bakis > .25; if (on !== this.yuzAcik) { this.yuzAcik = on; for (const m of this.yuz) m.visible = on; } }
+    this.tutamac.visible = !!p.ip && !gizli; if (p.ip && this.kollar) { T.updateMatrixWorld(true); this.kolYon = Math.sign(p.x - this.kollar[0].getWorldPosition(this.gv).x) || 1; this.kollar.forEach((k, i) => this.yonelt(k, (i < 2 ? 1 : -1) * (i % 2 ? -.5 : -1.7) * this.kolYon)); this.tutamac.position.set(p.x, p.y + ASKI, 0); }
+    if (durum === 'bitti' && this.geriT >= 1 && o.bitti !== 'ucurum' && this.h.ad !== 'Sevinme' && (this.yilT = (this.yilT || 0) + dt) > .05) { this.yilT = 0; for (let i = 0; i < 3; i++) { const a = t * 4.2 + i * 2.094; this.toz.push({ x: T.position.x + Math.cos(a) * .52, y: T.position.y + 1.52 + Math.sin(a * 2) * .05, z: T.position.z + Math.sin(a) * .52, vx: 0, vy: 0, vz: 0, r: .075, t: .2, o: .2, c: this.renkAl('#ffd34d'), g: 0 }); } }
     this.balon.visible = o.sure.kalkan > 0; this.balon.position.set(p.x, p.y + .85, 0); this.balon.scale.setScalar(1 + .03 * Math.sin(t * 6)); if (o.sure.kalkan < 2) this.balon.visible &&= Math.sin(t * 20) > 0;
-    this.halka.visible = o.sure.miknatis > 0; this.halka.position.set(p.x, p.y + .2 + t * 1.6 % 1.4, 0);
+    this.halka.visible = o.sure.miknatis > 0 && !gizli; this.halka.position.set(p.x, p.y + .2 + t * 1.6 % 1.4, 0);
     // gölgeler kapalıyken ve havadayken yer lekesi
     let zem = 0; for (const e of o.engel) if (e.tip === 'tram' && !e.yok && Math.abs(p.x - e.serit * SERIT) < 1.15) { const h = o.ust(e, d); if (h <= p.y + .3) zem = Math.max(zem, h); }
-    this.leke.visible = !Q[1] || p.y - zem > .3; if (p.ip || this.dususT) this.leke.visible = false; this.leke.position.set(p.x, zem + .14, 0); this.leke.scale.setScalar(Math.max(.5, 1 - (p.y - zem) * .07));
+    this.leke.visible = !Q[1] || p.y - zem > .3; if (p.ip || this.dususT || gizli) this.leke.visible = false; this.leke.position.set(p.x, zem + .14, 0); this.leke.scale.setScalar(Math.max(.5, 1 - (p.y - zem) * .07));
     // robot köpek: kovalarken yanda koşar, dostken Innox'un altındadır, menüde yanında bekler
     { const G = this.kopek.g, dost = o.sure.dost > 0, kosar = durum === 'kos', bosluk = p.ip || p.roket > 0 || (o.bacak[p.kol]?.ip && d > o.bacak[p.kol].ip.s0 - 3 && d < o.bacak[p.kol].ip.s1);
       if (this.menude) { G.visible = this.dostMenu; if (G.visible) { G.position.set(p.x + (this.dikey ? .95 : 1.05), 0, this.dikey ? -2.6 : -.55); G.rotation.y = Math.PI + .55; this.kopek.guncelle(dt, { kip: 'dur', com: .25 + .25 * Math.sin(t * 2.2), dost: true }); } this.kopekZ = 9; }
@@ -289,12 +294,17 @@ export class Sahne {
     else { const y = p.y * .72; kp.set(p.x * .74, y + (D ? 4.3 : 3.7), D ? 7.3 : 6.3); bk.set(p.x * .74, y * .92 + (D ? 1.1 : 1.45), -5); if (p.ip) { kp.x += D ? 1.5 : 2.3; kp.y += .9; kp.z -= .4; bk.x -= .5; bk.y -= .5; hiz = 5; } }
     if (this.gecis > 0) { this.gecis -= dt; hiz = 4; }
     this.kam.x += (kp.x - this.kam.x) * yumus(hiz + 3); this.kam.y += (kp.y - this.kam.y) * yumus(hiz); this.kam.z += (kp.z - this.kam.z) * yumus(hiz); this.bak.lerp(bk, yumus(hiz + 1));
-    this.sars = Math.max(0, this.sars - dt * 2.5); const s = this.az ? 0 : this.sars * .22; const kd = this.kDus; for (let q = Math.min(dt, .1); q > 1e-5; q -= .01) { const a = Math.min(q, .01); kd.v += (-kd.x * 190 - kd.v * 17) * a; kd.x += kd.v * a; } this.K.position.set(this.kam.x + s * .6 * Math.sin(t * 61), this.kam.y + s * .6 * Math.sin(t * 73 + 1) + kd.x, this.kam.z); this.K.lookAt(this.bak);
-    const kos = durum === 'kos', hz = kos && !this.az ? Math.min(1, Math.max(0, (o.hiz(d) - 15) / 17)) : 0, fv = this.fov + hz * 6 + (kos && p.roket > 0 && !this.az ? 9 : 0) - (durum === 'bitti' && !this.az ? 7 * Math.max(0, 1 - this.geriT * .8) : 0); if (Math.abs(this.K.fov - fv) > .05) { this.K.fov += (fv - this.K.fov) * yumus(3); this.K.updateProjectionMatrix(); }
+    this.sars = Math.max(0, this.sars - dt * 2.5); const s = this.az ? 0 : this.sars * .22; const kd = this.kDus; for (let q = Math.min(dt, .1); q > 1e-5; q -= .01) { const a = Math.min(q, .01); kd.v += (-kd.x * 190 - kd.v * 17) * a; kd.x += kd.v * a; } this.K.position.set(this.kam.x + s * .6 * Math.sin(t * 61), this.kam.y + s * .6 * Math.sin(t * 73 + 1) + kd.x, this.kam.z); 
+    if (G > 0) {   // göz: kısa ve yumuşak adım sallantısı, kayarken yere yakın
+      const f = this.h.poz.faz, yr = durum === 'kos' && p.yerde && !(p.kay > 0) && !binek && !this.az ? 1 : 0; this.gozS = (this.gozS || 0) + (yr - (this.gozS || 0)) * yumus(10); this.gozY += ((p.kay > 0 ? .6 : 1.24) - this.gozY) * yumus(16); const b = this.gozS, y = p.y + this.binY + this.gozY + kd.x * .6 + b * .035 * Math.cos((f * 2 - .1) * Math.PI * 2 + Math.PI), x = p.x + b * .02 * Math.sin(f * Math.PI * 2), ek = D ? .13 : .09; this.gozE = (this.gozE || 0) + ((p.kay > 0 ? -.02 : p.roket > 0 ? .3 : p.ip ? .16 : ek + Math.min(.12, p.y * .035) - (p.yerde ? 0 : p.vy * .006)) - (this.gozE || 0)) * yumus(9);
+      this.K.position.lerp(this.gv.set(x + s * .3 * Math.sin(t * 61), y + s * .3 * Math.sin(t * 73 + 1), .12), G); this.gv.set(x, y - Math.tan(this.gozE) * 12, -12); this.bakG = (this.bakG || V(0, 0, 0)).copy(this.bak).lerp(this.gv, G); this.K.lookAt(this.bakG);
+    } else this.K.lookAt(this.bak);
+    const kos = durum === 'kos' || (G > 0 && durum === 'dur'), hz = kos && !this.az ? Math.min(1, Math.max(0, (o.hiz(d) - 15) / 17)) : 0, fv = this.fov + G * (D ? 13 : 16) + hz * 6 + (kos && p.roket > 0 && !this.az ? 9 : 0) - (durum === 'bitti' && !this.az ? 7 * Math.max(0, 1 - this.geriT * .8) : 0); if (Math.abs(this.K.fov - fv) > .05) { this.K.fov += (fv - this.K.fov) * yumus(3); this.K.updateProjectionMatrix(); }
     if (!this.menude) { const ku = rotaU.value[9]; this.K.rotateX(THREE.MathUtils.clamp((ku.y + .86) / 34 * .5, -.08, .08)); this.K.rotateY(-Math.atan(ku.x / 34) * .75); }   // kamera viraja ve yokuşa bakar
-    if (kos && !this.az) this.K.rotateZ(-(p.serit * SERIT - p.x) * .012 - (yon(o, d + 14) - yon(o, d - 6)) * .22);
+    if (kos && !this.az) this.K.rotateZ(-(p.serit * SERIT - p.x) * (.012 + G * .02) + (p.kay > 0 ? G * .05 * (this.h.poz.kayYon || 1) : 0) - (yon(o, d + 14) - yon(o, d - 6)) * .22);
     const sp = this.sapma + (this.az ? 0 : this.on); if (Math.abs(sp) > .002 && !this.menude) { const q = (this.q3 ||= new THREE.Quaternion()).setFromAxisAngle(YUKARI, sp), P = this.gv.set(p.x, 0, 0); this.K.position.sub(P).applyQuaternion(q).add(P); this.K.quaternion.premultiply(q); }   // köşede kamera oyuncunun çevresinde döner
     const cg = kos && !this.az ? (p.roket > 0 ? .5 : Math.max(0, hz - .55) * .4) : 0; this.hizMat.opacity += (cg - this.hizMat.opacity) * yumus(5); this.hizCiz.visible = this.hizMat.opacity > .02; this.hizCiz.position.set(this.K.position.x, this.K.position.y - .6, this.K.position.z + (t * 46 % 41.6) - 12); this.gok.position.copy(this.K.position);
+    if (gizli) { this.K.updateMatrixWorld(true); const hh = Math.tan(this.K.fov * Math.PI / 360) * .5; this.goz.guncelle(durum === 'dur' ? 0 : dt, { faz: this.h.poz.faz, kayYon: this.h.poz.kayYon, hiz: hz, yan: vyan, dik: p.yerde ? 0 : p.vy, yer: p.yerde, kay: p.kay > 0, uc: p.roket > 0, ip: !!p.ip, bin: binek, sendele: this.h.sendele, en: hh * this.K.aspect, boy: hh, t, az: this.az }); }
     this.R.render(this.S, this.K);
     // Yavaş cihazda kaliteyi basamak basamak indir. Hız artmadıysa sınır ekrandadır (30 kare modu gibi): geri al ve bırak.
     if (durum !== 'kos' || document.hidden || this.kaliteTamam || this.sabit) return;
