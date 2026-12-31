@@ -124,6 +124,7 @@ export class Oyun {
     if (e.rampa && d > a - RAMPA && d < a) return (d - a + RAMPA) / RAMPA * TRAM_H;
     return d > a - .3 && d < b + .3 ? TRAM_H : -1;
   }
+  rampada(e, d) { if (!e.rampa) return false; const a = this.kutu(e, d)[0]; return d > a - RAMPA && d < a; }
   fizik(p, dt, olay) {
     const hiz = this.hiz(p.d); p.d += hiz * dt;
     const hx = p.serit * SERIT, vx = SERIT / (.19 - .05 * Math.min(1, p.d / 4000)) * dt;
@@ -143,9 +144,10 @@ export class Oyun {
     if (I && p.d > I.s0 && p.d < I.s1) { if (p.y > .05 || p.tampon > 0 || p.koruma > 0) { p.ip = 1; p.kay = 0; p.tampon = 0; olay?.('ip'); return null; } if (p.d > I.s0 + 1.3) return { tur: 'carpma', e: { tip: 'ucurum' } }; }
     // zemin
     let zemin = 0;
-    for (const e of this.engel) if (e.tip === 'tram' && !e.yok && Math.abs(p.x - e.serit * SERIT) < 1.15) { const u = this.ust(e, p.d); if (u <= p.y + .6 && u > zemin) zemin = u; }
+    for (const e of this.engel) if (e.tip === 'tram' && !e.yok && Math.abs(p.x - e.serit * SERIT) < 1.15) { const u = this.ust(e, p.d); if (u <= p.y + (this.rampada(e, p.d) ? 1.1 : .6) && u > zemin) zemin = u; }
     if (p.yerde && zemin >= p.y - .35 && p.vy <= 0) p.y = zemin;
     else { p.vy -= YERCEKIMI * dt; p.y += p.vy * dt; p.yerde = false; if (p.y <= zemin && p.vy <= 0) { p.y = zemin; p.vy = 0; p.yerde = true; olay?.('indi'); } }
+    if (p.y < zemin) p.y = zemin;      // hızlıyken rampa zıplamadan dik yükselir: yüzeyin altında kalınmaz
     if (p.yerde && p.tampon > 0) this.ziplat(p, olay);
     if (p.yerde && p.kayTampon > 0) { p.kayTampon = 0; p.kay = KAY_SURE; olay?.('kay'); }
     // engeller
@@ -157,11 +159,13 @@ export class Oyun {
       if (p.d + .3 < a || p.d - .3 > b) continue;
       let y0 = 0, y1 = TRAM_H;
       if (e.tip === 'alcak') y1 = 1; else if (e.tip === 'kiris') { y0 = KIRIS_ALT; y1 = 3.4; } else { y1 = Math.max(0, this.ust(e, p.d)) - .55; }
+      const rmp = this.rampada(e, p.d); if (rmp && this.ust(e, p.d) <= p.y + 1.1) continue;      // rampaya yandan alçakken girilebilir
       if (p.y >= y1 || p.y + boy <= y0) continue;
       if (p.koruma > 0) { if (e.tip !== 'tram') { e.yok = true; olay?.('kir', e); } else if (p.sek <= 0 && p.x !== hx) this.geri(p); else if (p.x === hx) { e.yok = true; olay?.('kir', e); } continue; }
       if (p.sek > 0) continue;
       const yan = p.x !== hx && Math.abs(hx - e.serit * SERIT) < .1;     // engelin şeridine giriyor
       const derin = p.d + .3 - a > hiz * dt * 1.6 + .1;
+      if (rmp && p.serit === e.serit) { if (p.onceki === p.serit) p.onceki = p.serit ? 0 : p.x > 0 ? 1 : -1; this.geri(p); return { tur: 'tokez', e }; }      // rampanın yanına çarpan geri seker
       if (yan && derin) { this.geri(p); return { tur: 'tokez', e }; }
       if (dx > .95) { p.sek = .3; return { tur: 'tokez', e }; }           // köşeyi sıyırdı
       return { tur: 'carpma', e };
