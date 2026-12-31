@@ -41,7 +41,7 @@ function albumCiz() {
 const ETKINLIK = [['Tanışma Etkinliği', 10], ['Kariyer Günleri', 15], ['PixelArt Workshop', 12], ['Teknik Gezi', 15], ['Sıra Gecesi', 18], ['Oyun Geliştirme Eğitimi', 15], ['Ateş Başı Etkinliği', 15], ['MIS CONNECT ’27', 50]], siradaki = () => ETKINLIK[kayit.etkinlik % ETKINLIK.length];
 const kartGoster = (resim, ad, not, ms) => { const k = $('esyaKart'); $('esyaResim').src = resim; $('esyaAd').textContent = ad; $('esyaNot').textContent = not; k.classList.add('gor'); clearTimeout(k.z); k.z = setTimeout(() => k.classList.remove('gor'), ms); };
 function etkinlikYap() {
-  const [ad, n] = siradaki(), once = kayit.uye; kayit.etkinlik++; kayit.uye += n; kayit.kese += n * 5; O.yeniUye = (O.yeniUye || 0) + n; kartGoster('innomis-logo.png', `${ad} başladı!`, `+${n} üye (toplam ${sayi(kayit.uye)}), +${n * 5} alev`, 3600);
+  const [ad, n] = siradaki(), once = kayit.uye; kayit.etkinlik++; kayit.uye += n; kayit.kese += n * 5; O.yeniUye = (O.yeniUye || 0) + n; kartGoster('innomis-siyah.png', `${ad} başladı!`, `+${n} üye (toplam ${sayi(kayit.uye)}), +${n * 5} alev`, 3600);
   for (const [k, q] of Object.entries(KOSTUM)) if (q.uye && once < q.uye && kayit.uye >= q.uye && !kayit.kostum.includes(k)) { kayit.kostum.push(k); setTimeout(() => duyur('Yeni kostüm: ' + q.ad, 2600), 2700); } sakla(); hazirlikCiz();
 }
 function hazirlikCiz() { $('etkAd').textContent = O.eksik.length ? siradaki()[0] : 'Hazır! Köşede başlıyor'; $('hazirlik').classList.toggle('tamam', !O.eksik.length); for (const i of $('etkMal').children) i.classList.toggle('var', !O.eksik.includes(i.dataset.m)); }
