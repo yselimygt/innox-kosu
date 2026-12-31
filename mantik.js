@@ -30,6 +30,10 @@ export function rastgele(tohum) {
   let a = tohum >>> 0;
   return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 }
+/** Sayıları tek bir tohumda karıştırır. */
+export const karma = (...L) => { let h = 0x9E3779B9; for (const v of L) { h = Math.imul(h ^ (v | 0), 0x85EBCA6B); h ^= h >>> 13; h = Math.imul(h, 0xC2B2AE35); h ^= h >>> 16; } return h >>> 0; };
+/** Günün tohumu: '2027-01-05' gibi bir tarihten, her cihazda aynı. */
+export const gunTohum = g => karma(...[...g].map(c => c.charCodeAt(0)), 27);
 export const hizAt = d => 15 + 14 * (1 - Math.exp(-Math.max(0, d) / 2600));
 
 export const ZORLUK = { kolay: { ad: 'Kolay', hiz: .8, yogun: .55, puan: .8 }, normal: { ad: 'Normal', hiz: 1, yogun: 1, puan: 1 }, zor: { ad: 'Zor', hiz: 1.15, yogun: 1.25, puan: 1.3 } };
@@ -37,7 +41,8 @@ export const ZORLUK = { kolay: { ad: 'Kolay', hiz: .8, yogun: .55, puan: .8 }, n
 export class Oyun {
   constructor(tohum = Date.now(), seviye = {}, zorluk = 'normal') {
     this.zor = ZORLUK[zorluk] || ZORLUK.normal;
-    this.r = rastgele(tohum); this.seviye = seviye;
+    // Parkur yalnız tohuma ve kavşakta seçilen yöne bağlıdır: her bacak ve her sıra kendi dizisini kullanır. this.r, oyuncunun yaptıklarına bağlı olan işler içindir.
+    this.tohum = tohum | 0; this.siraNo = 0; this.r = rastgele(karma(tohum, 99)); this.seviye = seviye;
     this.p = { d: 0, x: 0, serit: 0, onceki: 0, y: 0, vy: 0, yerde: true, kay: 0, tampon: 0, kayTampon: 0, sek: 0, koruma: 0, roket: 0, kol: 0, donus: 0, sonYon: 1, ip: 0, ipZ: 0, ipS: 0, heli: 0, kuy: 1 };
     this.engel = []; this.alev = []; this.guc = []; this.esya = []; this.bacak = []; this.kolSon = 0; this.esyaUz = 130; this.eksik = Object.keys(MALZEME); this.malUz = 60;
     this.sure = { miknatis: 0, kalkan: 0, ikikat: 0, roket: 0, heli: 0, dost: 0 }; this.dostGeldi = false;
@@ -52,20 +57,20 @@ export class Oyun {
   hiz(d) { return hizAt(d) * this.zor.hiz; }
   /** Yeni bacak: bir bölgede düz ilerleyen yol; sonunda sola ya da sağa köşe (yon ±1) veya iki yönlü kavşak (yon 0) vardır. */
   bacakEkle(b, odul) {
-    const r = this.r, e = this.bacak.at(-1), k0 = e ? e.k1 + 1 : 0, ikinci = !!e && e.b === b && !e.ikinci, ip = IPLI.has(b) && (b !== 4 || ikinci) && r() < (odul === 'ip' ? 1 : .55), n = !e ? 4 : (ip ? 7 : 5) + (r() * 2 | 0);
-    const k1 = k0 + n, B = { no: this.bacak.length, b, k0, k1, z0: e ? e.K : -1e4, K: orta(k1), ikinci, odul, ip: null, secilen: 0 };
+    const e = this.bacak.at(-1), iz = karma(e ? e.iz : this.tohum, e ? e.yon || e.secilen : 0), r = rastgele(iz), k0 = e ? e.k1 + 1 : 0, ikinci = !!e && e.b === b && !e.ikinci, ip = IPLI.has(b) && (b !== 4 || ikinci) && r() < (odul === 'ip' ? 1 : .55), n = !e ? 4 : (ip ? 7 : 5) + (r() * 2 | 0);
+    const k1 = k0 + n, B = { no: this.bacak.length, iz, b, k0, k1, z0: e ? e.K : -1e4, K: orta(k1), ikinci, odul, ip: null, secilen: 0 };
     if (ip) { const k = k0 + 2 + (r() * 2 | 0); B.ip = { k, s0: orta(k), s1: orta(k + 1) + 14 }; }
     // Bir bölge iki bacak sürer; bölge biterken yol ayrımı gelir.
     if (!e) { B.yon = r() < .5 ? -1 : 1; B.sonraki = 1; } else if (!ikinci && e.no > 0) { B.yon = r() < .5 ? -1 : 1; B.sonraki = b; }
     else { B.yon = 0; const son = this.bacak.slice(-4).map(q => q.b), A = [0, 1, 2, 3, 4, 5, 6, 7, 8].filter(q => q !== b && !son.includes(q)), al = () => A.splice(r() * A.length | 0, 1)[0], o = r() < .5 ? ['alev', 'esya'] : ['esya', 'alev']; B.sec = [al(), al()]; if (e.no === 0) B.sec[r() * 2 | 0] = 8; B.odul2 = o; }
-    this.bacak.push(B); if (B.ip) this.ipDiz(B.ip); if (odul === 'esya') this.esyaUz = Math.min(this.esyaUz, orta(k0) + 10); return B;
+    this.bacak.push(B); if (B.ip) this.ipDiz(B.ip, r); if (odul === 'esya') this.esyaUz = Math.min(this.esyaUz, orta(k0) + 10); return B;
   }
   /** Halat üstündeki alevler: beşi halatta, sonra komşu halata atlayışın yayı boyunca dördü havada. */
-  ipDiz(I) {
-    const L = this.hiz(I.s0) * IP_ATLA; let l = (this.r() * 3 | 0) - 1;
+  ipDiz(I, r) {
+    const L = this.hiz(I.s0) * IP_ATLA; let l = (r() * 3 | 0) - 1;
     for (let z = I.s0 + 5; z < I.s1 - 3;) {
       for (let i = 0; i < 5 && z < I.s1 - 3; i++, z += 1.8) this.alevKoy(l, z, ipY(I, z) + .8);
-      if (z + L > I.s1 - 4) break; const y = l ? 0 : this.r() < .5 ? -1 : 1; for (let q = 1; q < 5; q++) { const u = q / 5, a = z + u * L; this.alevKoy(l + (y - l) * u, a, ipY(I, a) + .8 + 4 * u * (1 - u) * IP_YAY); } l = y; z += L + .6;
+      if (z + L > I.s1 - 4) break; const y = l ? 0 : r() < .5 ? -1 : 1; for (let q = 1; q < 5; q++) { const u = q / 5, a = z + u * L; this.alevKoy(l + (y - l) * u, a, ipY(I, a) + .8 + 4 * u * (1 - u) * IP_YAY); } l = y; z += L + .6;
     }
   }
   bacakBul(z) { let i = this.bacak.length - 1; while (i > 0 && z <= this.bacak[i].z0) i--; return this.bacak[i]; }
@@ -78,14 +83,15 @@ export class Oyun {
     while (this.uz < this.p.d + 190) { const Y = this.yasak(this.uz); if (this.uz > Y[0] - 5) { if (Y[1] === Infinity) return; this.oncekiUz = this.uz = Y[1]; continue; } this.sira(Y[0]); }
   }
   sira(Y) {
-    const r = this.r, z = this.uz, hiz = this.hiz(z), zor = Math.min(1, z / 1800) * this.zor.yogun, L = [-1, 0, 1], B = this.bacakBul(z), bol = B.odul === 'alev';
+    const z = this.uz, B = this.bacakBul(z), r = rastgele(karma(B.iz, ++this.siraNo)), hiz = this.hiz(z), zor = Math.min(1, z / 1800) * this.zor.yogun, L = [-1, 0, 1], bol = B.odul === 'alev';
     // fiz: şeritteki son tramın gerçek bitişi. Bir şerit, sıradan önce yeterince uzun boşsa kaçış yolu sayılır.
     const serbest = l => this.fiz[l + 1] <= z - hiz * .75;
     const acik = L.filter(l => this.dolu[l + 1] <= z), kalan = new Set(L.filter(serbest)), tur = {}, tramli = new Set();
     let uzun = 0;
     // Bu sıradaki her tramın yanında açık bir komşu şerit kalmalı; yoksa oraya tram konmaz (rampalı tram çıkmaz sayılmaz).
     const kacisVar = l => { const k = new Set(kalan); k.delete(l); return [...tramli, l].every(m => k.has(m - 1) || k.has(m + 1)); };
-    for (const l of acik.sort(() => r() - .5)) {
+    for (let i = acik.length - 1; i > 0; i--) { const j = r() * (i + 1) | 0; [acik[i], acik[j]] = [acik[j], acik[i]]; }
+    for (const l of acik) {
       const q = r();
       if (q < .30 + .16 * zor && kacisVar(l)) {
         let n = 1 + Math.floor(r() * (1.6 + zor * 1.6)); const s = r(); while (n && z + n * VAGON + RAMPA > Y) n--; if (!n) continue; const boy = n * VAGON;
@@ -112,7 +118,7 @@ export class Oyun {
     }
     if (bol && yol.length > 1) { const m = yol.find(q => q !== l); if (!tur[m]) for (let q = Math.max(bas, this.fiz[m + 1] + 2); q < z + 5; q += 1.7) this.alevKoy(m, q, .8); }
     if (z > this.esyaUz) { const A = Object.keys(ESYA).filter(k => ESYA[k].b.includes(B.b)), y2 = yol[Math.floor(r() * yol.length)]; if (A.length) this.esya.push({ id: this.no++, tip: A[Math.floor(r() * A.length)], serit: y2, z: Math.max(this.oncekiUz + 6, z - 8), y: 1.1 }); this.esyaUz = z + 300 + r() * 200; }
-    else if (z > this.malUz && this.eksik.length) { const A = this.eksik.filter(k => !this.esya.some(e => e.tip === k && !e.al)); if (A.length) { this.esya.push({ id: this.no++, tip: A[Math.floor(r() * A.length)], serit: yol[Math.floor(r() * yol.length)], z: Math.max(this.oncekiUz + 6, z - 7), y: 1.1, mal: true }); this.malUz = z + 55 + r() * 35; } }
+    else if (z > this.malUz && this.eksik.length) { const A = this.eksik.filter(k => !this.esya.some(e => e.tip === k && !e.al)); if (A.length) { this.esya.push({ id: this.no++, tip: A[Math.floor(this.r() * A.length)], serit: yol[Math.floor(this.r() * yol.length)], z: Math.max(this.oncekiUz + 6, z - 7), y: 1.1, mal: true }); this.malUz = z + 55 + this.r() * 35; } }
     if (z > this.gucUz) {
       const g = ['miknatis', 'kalkan', 'ikikat', 'roket'], y2 = yol[Math.floor(r() * yol.length)];
       this.guc.push({ id: this.no++, tip: g[Math.floor(r() * 4)], serit: y2, z: (this.oncekiUz + z) / 2, y: 1.1 });
