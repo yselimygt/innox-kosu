@@ -85,3 +85,12 @@ a.rekor{pointer-events:auto;color:#2a0d00;background:linear-gradient(#ffb648,#f4
 @media(min-aspect-ratio:8/10){.logo{margin-left:0}}
 @media(max-height:460px){.logo{display:none}#hazirlik{left:calc(var(--sol) + 58px);top:var(--ust)}}
 @media(max-aspect-ratio:8/10){[data-ekran=menu] #menu{padding-top:calc(var(--ust) + 54px)}#menu .alt,#menu .ikili{gap:10px}}
+
+/* ---- geçişler ---- */
+#gecis{position:fixed;inset:0;z-index:5;pointer-events:none;visibility:hidden;background:radial-gradient(circle at 50% 46%,#0000 0 var(--r),#0f3d4c calc(var(--r) + 1px))}@property --r{syntax:"<length-percentage>";inherits:false;initial-value:0px}
+#gecis.kapa{visibility:visible;--r:0px;animation:kapa .24s ease-in}#gecis.ac{animation:ac .42s ease-out}@keyframes kapa{from{visibility:visible;--r:120vmax}}@keyframes ac{from{visibility:visible;--r:0px}to{visibility:visible;--r:120vmax}}
+#geri{position:absolute;left:50%;top:40%;translate:-50% -50%;font-size:clamp(96px,30vmin,190px);line-height:1;font-weight:800;color:var(--krem);text-shadow:0 6px 0 var(--mor),0 0 4px var(--mor);opacity:0}#geri.gor{animation:sayim .6s cubic-bezier(.2,1.3,.4,1) both}@keyframes sayim{0%{opacity:0;transform:scale(1.9)}30%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0;transform:scale(.8)}}
+#puan.bin{animation:zip .28s}.puanlik #kat{transition:transform .2s}[data-ekran=dur] .kart{animation:gir .28s ease-out}
+[data-ekran=bitti] .kart dl,[data-ekran=bitti] .kart>button,[data-ekran=bitti] .kart>.ikili{animation:gir .4s .6s cubic-bezier(.2,1.3,.4,1) both}[data-ekran=bitti] .kart>#tekrar{animation-delay:.68s}[data-ekran=bitti] .kart>.ikili{animation-delay:.76s}
+#yeniRekor{animation:nabiz .9s ease-in-out infinite alternate}@keyframes nabiz{to{transform:scale(1.07)}}
+@media(prefers-reduced-motion:reduce){#gecis,#geri.gor,#puan.bin,#yeniRekor,.kart,.kart>*{animation:none!important}#geri.gor{opacity:1}}

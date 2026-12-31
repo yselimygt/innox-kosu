@@ -8,8 +8,8 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap">
 <link rel="stylesheet" href="stil.css">
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
-<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/BufferGeometryUtils.js">
 <link rel="modulepreload" href="oyun.js">
@@ -19,6 +19,7 @@
 <link rel="modulepreload" href="yol.js">
 <link rel="modulepreload" href="ikonlar.js">
 <link rel="modulepreload" href="topluluk.js">
+<link rel="modulepreload" href="hareket.js">
 <link rel="modulepreload" href="rota.js">
 <link rel="modulepreload" href="tramvay.js">
 <link rel="modulepreload" href="kostum.js">
@@ -44,7 +45,7 @@
   <button id="durdur" aria-label="Duraklat"><svg viewBox="0 0 24 24"><path d="M7 5h3.6v14H7zM13.4 5H17v14h-3.600z"/></svg></button>
   <div class="sayilar"><span class="puanlik"><i id="kat">×1</i><b id="puan">0</b></span><span class="kese" id="keselik"><svg class="alev" viewBox="0 0 24 30"><use href="#alevSekil"/></svg><em id="alevSay">0</em></span></div>
   <div id="hazirlik"><b id="etkAd"></b><div id="etkMal"></div></div>
-  <div id="gucler"></div><p id="uyari" role="status"></p>
+  <div id="gucler"></div><p id="uyari" role="status"></p><p id="geri" aria-hidden="true"></p>
   <div id="yonler"><div class="yn s"><svg viewBox="0 0 48 48"><path d="M27 7 10 24l17 17M11 24h28"/></svg><b id="solAd"></b><small id="solOdul"></small></div><div class="yn a"><svg viewBox="0 0 48 48"><path d="M7 27 24 10l17 17M24 11v28"/></svg><b>Zıpla, halatı tut</b></div><div class="yn g"><svg viewBox="0 0 48 48"><path d="m21 7 17 17-17 17M37 24H9"/></svg><b id="sagAd"></b><small id="sagOdul"></small></div></div>
   <div id="esyaKart" role="status"><img id="esyaResim" alt=""><div><b id="esyaAd"></b><span id="esyaNot"></span></div></div>
 </div>
@@ -78,6 +79,7 @@
   <fieldset class="bes"><legend>Mevsim</legend><label><input type="radio" name="mevsim" value="-1"><span>Sırayla</span></label><label><input type="radio" name="mevsim" value="0"><span>İlkbahar</span></label><label><input type="radio" name="mevsim" value="1"><span>Yaz</span></label><label><input type="radio" name="mevsim" value="2"><span>Sonbahar</span></label><label><input type="radio" name="mevsim" value="3"><span>Kış</span></label></fieldset>
   <label class="anahtar"><input type="checkbox" id="muzikAc">Müzik</label><label class="anahtar"><input type="checkbox" id="titresim">Titreşim</label><button class="kapat">Kapat</button></dialog>
 <button id="ayarAc" aria-label="Ayarlar"><svg viewBox="0 0 24 24"><path d="M4 6.800h9M17 6.800h3M4 17.200h3M11 17.200h9" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/><circle cx="15" cy="6.800" r="2.800"/><circle cx="9" cy="17.200" r="2.800"/></svg></button>
+<div id="gecis" aria-hidden="true"></div>
 <claude-share></claude-share>
 <button id="ses" aria-pressed="true" aria-label="Ses"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="dalga" d="M16 8.500a5 5 0 0 1 0 7M18.500 6a8.500 8.500 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="carpi" d="m16.500 9.500 5 5m0-5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="alevSekil" viewBox="0 0 24 30"><path d="M12 0c1 6 9 10 9 18.500A9 9.500 0 0 1 3 18.500C3 10 11 6 12 0z" fill="#17c79f"/><path d="M12.500 11c.5 3.500 4.500 5 4.500 9a5 5.500 0 0 1-10 0c0-4 5-5.500 5.500-9z" fill="#b6ffe9"/></symbol></svg>

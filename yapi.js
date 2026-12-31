@@ -94,11 +94,17 @@ export const haleMat = (gece = false) => { const guc = { value: 1 }; const m = n
   fragmentShader: 'uniform float guc; varying vec2 vU; varying vec3 vC; void main(){ float d=max(0.,1.-length(vU)); gl_FragColor=vec4(vC,d*d*guc); }' }); m.guc = guc; return m; };
 
 // ------------------------------------------------------------------ geometriler
+const RENK = new Map(), TEMEL = new Map();
+/** Sık kullanılan biçimleri bir kez üretir, sonra dizilerini kopyalar. */
+function temel(ad, yap) { let q = TEMEL.get(ad); if (!q) TEMEL.set(ad, q = yap()); const g = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'uv']) { const a = q.attributes[k]; g.setAttribute(k, new THREE.BufferAttribute(a.array.slice(), a.itemSize)); } if (q.index) g.setIndex(q.index); return g; }
+/** Köşeleri paylaşan küre: aynı görünüş, dört kat az köşe. */
+function kureTemel(k) { const g = new THREE.IcosahedronGeometry(1, k); if (!k) return g; const p = g.attributes.position, n = new Map(), P = [], U = [], I = []; for (let i = 0; i < p.count; i++) { const a = [p.getX(i), p.getY(i), p.getZ(i)], s = a.map(v => Math.round(v * 1e4)).join(); let j = n.get(s); if (j === undefined) { n.set(s, j = P.length / 3); P.push(...a); U.push(g.attributes.uv.getX(i), g.attributes.uv.getY(i)); } I.push(j); } const y = new THREE.BufferGeometry(); y.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); y.setAttribute('normal', new THREE.Float32BufferAttribute(P, 3)); y.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); y.setIndex(I); return y; }
 const OZEL = new Map();                  // renk -> yüzey türü
 export const turVer = (tur, ...R) => R.forEach(r => OZEL.set(r, tur));
 /** Rengi ve türü yazar; uv metre cinsindendir. */
 export function boya(g, renk, tur = OZEL.get(renk) ?? 0, ku = 1, kv = 1) {
-  const n = g.attributes.position.count, a = new Uint8Array(n * 4), c = C(renk), b = [c.r, c.g, c.b].map(v => Math.round(Math.sqrt(v) * 255)); for (let i = 0; i < n; i++) a.set([b[0], b[1], b[2], tur * 20], i * 4);
+  let b = RENK.get(renk); if (!b) { const c = C(renk); RENK.set(renk, b = [c.r, c.g, c.b].map(v => Math.round(Math.sqrt(v) * 255))); }
+  const n = g.attributes.position.count, a = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { const j = i * 4; a[j] = b[0]; a[j + 1] = b[1]; a[j + 2] = b[2]; a[j + 3] = tur * 20; }
   g.setAttribute('color', new THREE.BufferAttribute(a, 4, true)); const q = g.attributes.uv; if (q && (ku !== 1 || kv !== 1)) for (let i = 0; i < n; i++) q.setXY(i, q.getX(i) * ku, q.getY(i) * kv);
   if (!g.index) g.setIndex([...Array(n).keys()]); return g;
 }
@@ -107,14 +113,14 @@ export function kutu(renk, w, h, d, x = 0, y = 0, z = 0, ry = 0, rx = 0, rz = 0,
      q.setXY(i, q.getX(i) * (f ? w : d), q.getY(i) * (f === 1 ? d : h)); }
   if (rz) g.rotateZ(rz); if (rx) g.rotateX(rx); if (ry) g.rotateY(ry); return boya(g, renk, tur).translate(x, y, z);
 }
-export const silindir = (renk, r1, r2, h, x = 0, y = 0, z = 0, n = 10, rx = 0, rz = 0) => boya(new THREE.CylinderGeometry(r1, r2, h, n).rotateX(rx).rotateZ(rz), renk, undefined, Math.max(1, Math.round(6.28 * r2)), h).translate(x, y, z);
+export const silindir = (renk, r1, r2, h, x = 0, y = 0, z = 0, n = 10, rx = 0, rz = 0) => boya(temel('s' + r1 + ',' + r2 + ',' + h + ',' + n, () => new THREE.CylinderGeometry(r1, r2, h, n)).rotateX(rx).rotateZ(rz), renk, undefined, Math.max(1, Math.round(6.28 * r2)), h).translate(x, y, z);
 export const koni = (renk, r, h, x = 0, y = 0, z = 0, n = 10, ry = 0) => boya(new THREE.ConeGeometry(r, h, n, 1, true).rotateY(ry), renk, undefined, Math.max(1, Math.round(6.28 * r)), h).translate(x, y, z);
-export const kure = (renk, r, x = 0, y = 0, z = 0, k = 1, sy = 1, sz = 1) => boya(new THREE.IcosahedronGeometry(r, k).scale(1, sy, sz), renk, undefined, 6 * r, 3 * r).translate(x, y, z);
-export const kubbe = (renk, r, x = 0, y = 0, z = 0, sy = 1, n = 16) => boya(new THREE.SphereGeometry(r, n, 7, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, sy, 1), renk, undefined, n * .9, r).translate(x, y, z);
+export const kure = (renk, r, x = 0, y = 0, z = 0, k = 1, sy = 1, sz = 1) => boya(temel('k' + k, () => kureTemel(k)).scale(r, r * sy, r * sz), renk, undefined, 6 * r, 3 * r).translate(x, y, z);
+export const kubbe = (renk, r, x = 0, y = 0, z = 0, sy = 1, n = 16) => boya(temel('b' + n, () => new THREE.SphereGeometry(1, n, 7, 0, Math.PI * 2, 0, Math.PI / 2)).scale(r, r * sy, r), renk, undefined, n * .9, r).translate(x, y, z);
 export const halka = (renk, R, r, x = 0, y = 0, z = 0, rx = 0, ry = 0, n = 22) => boya(new THREE.TorusGeometry(R, r, 7, n).rotateX(rx).rotateY(ry), renk).translate(x, y, z);
 /** Girintili yaprak kümesi: altı koyu, üstü açık. */
 export function yaprak(renk, r, x, y, z, sy = 1, tohum = 1) {
-  const g = new THREE.IcosahedronGeometry(r, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const a = p.getX(i) / r, b = p.getY(i) / r, c = p.getZ(i) / r, k = 1 + .13 * Math.sin(a * 5 + tohum * 9) * Math.sin(b * 6 + tohum) + .1 * Math.sin(c * 7 + tohum * 5); p.setXYZ(i, a * r * k, b * r * k * sy, c * r * k); }
+  const g = temel('k1', () => kureTemel(1)).scale(r, r, r), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const a = p.getX(i) / r, b = p.getY(i) / r, c = p.getZ(i) / r, k = 1 + .13 * Math.sin(a * 5 + tohum * 9) * Math.sin(b * 6 + tohum) + .1 * Math.sin(c * 7 + tohum * 5); p.setXYZ(i, a * r * k, b * r * k * sy, c * r * k); }
   boya(g, renk, TUR.yaprak, 5 * r, 3 * r); const c = g.attributes.color, n = g.attributes.normal; for (let i = 0; i < c.count; i++) { const k = .78 + .24 * n.getY(i); for (let j = 0; j < 3; j++) c.array[i * 4 + j] = Math.min(255, c.array[i * 4 + j] * k); } return g.translate(x, y, z);
 }
 /** Kırma çatı; mahya uzun kenar boyuncadır. */
