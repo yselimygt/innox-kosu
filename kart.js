@@ -3,7 +3,15 @@ export const ADRES = 'https://yselimygt.github.io/innox-kosu/';
 const EN = 1080, BOY = 1350, sayi = n => Math.floor(n).toLocaleString('tr-TR'), AY = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
 /** '2027-01-05' -> '5 Ocak' */
 export const gunYaz = t => { const [, a, g] = t.split('-').map(Number); return `${g} ${AY[a - 1]}`; };
-export const kartYazi = K => `Innox Koşu, günün koşusu (${gunYaz(K.t)}): ${sayi(K.p)} puan, ${sayi(K.m)} metre. Aynı parkur bugün herkeste, geçebilir misin? ${ADRES}`;
+// Meydan okuma: skor yalnız bağlantının # bölümünde taşınır, bu bölüm sunucuya gönderilmez. Biçim: #m=gün_puan_metre_mod_ad
+export const adTemiz = s => String(s || '').replace(/[\p{C}\s]+/gu, ' ').trim().slice(0, 16);
+export const meydanYaz = (K, ad) => `${ADRES}#m=${K.t}_${K.p}_${K.m}_${K.g ? 1 : 0}_${encodeURIComponent(adTemiz(ad))}`;
+/** Bağlantıdaki meydan okumayı okur; bozuk ya da gelecekteki bir gün ise null verir. */
+export function meydanOku(h, bugun) {
+  const e = /^#m=(\d{4}-\d\d-\d\d)_(\d{1,7})_(\d{1,6})_([01])_(.*)$/.exec(h || ''); if (!e) return null; const [y, a, g] = e[1].split('-').map(Number), T = new Date(Date.UTC(y, a - 1, g)); if (T.getUTCMonth() !== a - 1 || T.getUTCDate() !== g || !(+e[3] > 0) || e[1] < '2026-12-01' || T - new Date(bugun + 'T00:00:00Z') > 864e5) return null;
+  let ad = ''; try { ad = adTemiz(decodeURIComponent(e[5])); } catch { /* ad okunamadı */ } return { t: e[1], p: +e[2], m: +e[3], g: +e[4], ad: ad || 'Arkadaşın' };
+}
+export const kartYazi = (K, ad) => `Innox Koşu, günün koşusu (${gunYaz(K.t)}): ${sayi(K.p)} puan, ${sayi(K.m)} metre. Bayrağım yolda, geçebilir misin? ${meydanYaz(K, ad)}`;
 
 function silueti(x) {   // Konya: Yeşil Kubbe, minareler, kemerler
   const Y = 850; x.fillStyle = '#1d7f86';
@@ -40,8 +48,8 @@ const dosya = (blob, K) => new File([blob], `innox-kosu-${K.t}.png`, { type: 'im
 /** Bu cihazda paylaşma penceresi var mı; yoksa kart indirilir. */
 export function paylasir() { if (window.InnoxAndroid) return true; try { return !!navigator.canShare?.({ files: [new File(['a'], 'a.png', { type: 'image/png' })] }); } catch { return false; } }
 /** Sonuç: 'paylas', 'indir' ya da 'vazgec' */
-export async function paylas(blob, K) {
-  const y = kartYazi(K); if (window.InnoxAndroid) { window.InnoxAndroid.paylas(await b64(blob), y); return 'paylas'; }
+export async function paylas(blob, K, ad) {
+  const y = kartYazi(K, ad); if (window.InnoxAndroid) { window.InnoxAndroid.paylas(await b64(blob), y); return 'paylas'; }
   if (paylasir()) try { await navigator.share({ files: [dosya(blob, K)], text: y }); return 'paylas'; } catch (e) { if (e.name === 'AbortError') return 'vazgec'; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `innox-kosu-${K.t}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); return 'indir';
 }

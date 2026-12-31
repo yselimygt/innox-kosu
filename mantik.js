@@ -39,7 +39,7 @@ export const hizAt = d => 15 + 14 * (1 - Math.exp(-Math.max(0, d) / 2600));
 export const ZORLUK = { kolay: { ad: 'Kolay', hiz: .8, yogun: .55, puan: .8 }, normal: { ad: 'Normal', hiz: 1, yogun: 1, puan: 1 }, zor: { ad: 'Zor', hiz: 1.15, yogun: 1.25, puan: 1.3 } };
 
 export class Oyun {
-  constructor(tohum = Date.now(), seviye = {}, zorluk = 'normal') {
+  constructor(tohum = Date.now(), seviye = {}, zorluk = 'normal', { kapisma = false } = {}) {
     this.zor = ZORLUK[zorluk] || ZORLUK.normal;
     // Parkur yalnız tohuma ve kavşakta seçilen yöne bağlıdır: her bacak ve her sıra kendi dizisini kullanır. this.r, oyuncunun yaptıklarına bağlı olan işler içindir.
     this.tohum = tohum | 0; this.siraNo = 0; this.r = rastgele(karma(tohum, 99)); this.seviye = seviye;
@@ -47,8 +47,9 @@ export class Oyun {
     this.engel = []; this.alev = []; this.guc = []; this.esya = []; this.bacak = []; this.kolSon = 0; this.esyaUz = 130; this.eksik = Object.keys(MALZEME); this.malUz = 60;
     this.sure = { miknatis: 0, kalkan: 0, ikikat: 0, roket: 0, heli: 0, dost: 0 }; this.dostGeldi = false;
     this.kovala = 0; this.puan = 0; this.toplanan = 0; this.carpan = 1; this.bitti = null;
-    this.olay = []; this.say = { zipla: 0, kay: 0, alev: 0, guc: 0, cati: 0, mesafe: 0, kose: 0, ip: 0, esya: 0, etkinlik: 0, heli: 0 };
+    this.olay = []; this.say = { zipla: 0, kay: 0, alev: 0, guc: 0, cati: 0, mesafe: 0, kose: 0, ip: 0, esya: 0, etkinlik: 0, heli: 0, dron: 0 };
     this.no = 0; this.uz = 34; this.oncekiUz = 0; this.dolu = [0, 0, 0]; this.fiz = [0, 0, 0]; this.gucUz = 170; this.ucusUz = 0;
+    this.arena = null; this.kapisUz = kapisma ? 650 : Infinity;   // dron kapışması günün koşusunda yoktur, orada herkes aynı parkurda koşar
     this.bacakEkle(0); this.uret();
   }
 
@@ -57,7 +58,7 @@ export class Oyun {
   hiz(d) { return hizAt(d) * this.zor.hiz; }
   /** Yeni bacak: bir bölgede düz ilerleyen yol; sonunda sola ya da sağa köşe (yon ±1) veya iki yönlü kavşak (yon 0) vardır. */
   bacakEkle(b, odul) {
-    const e = this.bacak.at(-1), iz = karma(e ? e.iz : this.tohum, e ? e.yon || e.secilen : 0), r = rastgele(iz), k0 = e ? e.k1 + 1 : 0, ikinci = !!e && e.b === b && !e.ikinci, ip = IPLI.has(b) && (b !== 4 || ikinci) && r() < (odul === 'ip' ? 1 : .55), n = !e ? 4 : (ip ? 7 : 5) + (r() * 2 | 0);
+    const e = this.bacak.at(-1), iz = karma(e ? e.iz : this.tohum, e ? e.yon || e.secilen : 0), r = rastgele(iz), k0 = e ? e.k1 + 1 : 0, ikinci = !!e && e.b === b && !e.ikinci, ip = IPLI.has(b) && (b !== 4 || ikinci) && r() < (odul === 'ip' ? 1 : .55), n0 = !e ? 4 : (ip ? 7 : 5) + (r() * 2 | 0), n = e && !ip && orta(k0) > this.kapisUz ? 8 : n0;   // kapışmaya yer açan uzun bacak
     const k1 = k0 + n, B = { no: this.bacak.length, iz, b, k0, k1, z0: e ? e.K : -1e4, K: orta(k1), ikinci, odul, ip: null, secilen: 0 };
     if (ip) { const k = k0 + 2 + (r() * 2 | 0); B.ip = { k, s0: orta(k), s1: orta(k + 1) + 14 }; }
     // Bir bölge iki bacak sürer; bölge biterken yol ayrımı gelir.
@@ -80,7 +81,17 @@ export class Oyun {
   yasak(z) { for (const B of this.bacak) { const v = this.hiz(B.K), i1 = B.ip && B.ip.s1 + 5 + v * .75; if (B.ip && i1 > z) return [B.ip.s0 - v * .9 - 4, i1]; const s = B.yon || B.secilen ? B.K + 6 + v * .7 : Infinity; if (s > z) return [B.K - this.donusPay(B.K) - 8, s]; } return [Infinity, Infinity]; }
   uret() {
     for (let e = this.bacak.at(-1); e.K < this.p.d + 300 && (e.yon || e.secilen); e = this.bacak.at(-1)) this.bacakEkle(e.yon ? e.sonraki : e.sec[e.secilen < 0 ? 0 : 1], e.yon ? undefined : e.odul2[e.secilen < 0 ? 0 : 1]);
-    while (this.uz < this.p.d + 190) { const Y = this.yasak(this.uz); if (this.uz > Y[0] - 5) { if (Y[1] === Infinity) return; this.oncekiUz = this.uz = Y[1]; continue; } this.sira(Y[0]); }
+    while (this.uz < this.p.d + 190) { const Y = this.yasak(this.uz); if (this.uz > Y[0] - 5) { if (Y[1] === Infinity) return; this.oncekiUz = this.uz = Y[1]; if (this.uz > this.kapisUz) this.arenaKur(); continue; } this.sira(Y[0]); }
+  }
+  /** Dron kapışması: köşesiz ve engelsiz bir yol parçası. Dron şeritleri ışınla kapatır, açık şeritte alevler dizilidir; yeterince alev toplanınca düşer. */
+  arenaKur() {
+    const z = this.uz, v = this.hiz(z), T = Math.min(9, (this.yasak(z)[0] - 6 - z) / v); if (T < 7.4) return;
+    const r = rastgele(karma(this.bacakBul(z).iz, 777)), zor = Math.min(1, z / 3000) * this.zor.yogun, A = this.arena = { s0: z, s1: z + T * v, durum: 0, can: 0, top: 0 }, boy = v * .5; let ac = (r() * 3 | 0) - 1, n = 0;
+    for (let q = z + v * 1.4; q + boy < A.s1 - v * .2; q += v * 1.2) {
+      const eski = ac; if (r() < .85) ac = [-1, 0, 1].filter(l => l !== eski)[r() * 2 | 0]; const kapa = [-1, 0, 1].filter(l => l !== ac), L = r() < .3 + .4 * zor ? kapa : [kapa.includes(eski) ? eski : kapa[r() * 2 | 0]];   // bir şerit hep açıktır ve bir önceki açık şeritten yetişilir
+      for (const l of L) this.engel.push({ id: this.no++, b: 0, tip: 'isin', serit: l, z: q, boy }); for (let a = q - v * .12; a < q + boy + v * .1; a += 1.7) { this.alevKoy(ac, a, .8); n++; }
+    }
+    A.can = A.top = Math.round(n * .7); this.oncekiUz = A.s1; this.uz = A.s1 + v * .5; this.kapisUz = A.s1 + 1300;
   }
   sira(Y) {
     const z = this.uz, B = this.bacakBul(z), r = rastgele(karma(B.iz, ++this.siraNo)), hiz = this.hiz(z), zor = Math.min(1, z / 1800) * this.zor.yogun, L = [-1, 0, 1], bol = B.odul === 'alev';
@@ -177,9 +188,10 @@ export class Oyun {
       let [a, b] = this.kutu(e, p.d); if (e.rampa) a -= RAMPA;
       if (p.d + .3 < a || p.d - .3 > b) continue;
       let y0 = 0, y1 = TRAM_H;
-      if (e.tip === 'alcak') y1 = 1; else if (e.tip === 'kiris') { y0 = KIRIS_ALT; y1 = 3.4; } else { y1 = Math.max(0, this.ust(e, p.d)) - .55; }
+      if (e.tip === 'alcak') y1 = 1; else if (e.tip === 'kiris') { y0 = KIRIS_ALT; y1 = 3.4; } else if (e.tip === 'isin') y1 = 2.5; else { y1 = Math.max(0, this.ust(e, p.d)) - .55; }
       const rmp = this.rampada(e, p.d); if (rmp && this.ust(e, p.d) <= p.y + 1.1) continue;      // rampaya yandan alçakken girilebilir
       if (p.y >= y1 || p.y + boy <= y0) continue;
+      if (e.tip === 'isin') { if (dx > .95 || p.koruma > 0 || p.sek > 0 || p.isin === e.id) continue; p.isin = e.id; p.sek = .3; return { tur: 'tokez', e }; }   // ışın sendeletir
       if (p.koruma > 0) { if (e.tip !== 'tram') { e.yok = true; olay?.('kir', e); } else if (p.sek <= 0 && p.x !== hx) this.geri(p); else if (p.x === hx) { e.yok = true; olay?.('kir', e); } continue; }
       if (p.sek > 0) continue;
       const yan = p.x !== hx && Math.abs(hx - e.serit * SERIT) < .1;     // engelin şeridine giriyor
@@ -216,6 +228,7 @@ export class Oyun {
     const c = this.fizik(p, dt, o);
     if (p.kol !== this.kolSon) { this.bacak[this.kolSon].secilen = p.sonYon; this.kolSon = p.kol; this.say.kose++; if (!this.eksik.length) { this.eksik = Object.keys(MALZEME); this.malUz = Math.max(this.uz, p.d + 40); this.puan += 300 * this.carpan * this.zor.puan; o('etkinlik'); } }
     this.uret();
+    const A = this.arena; if (A && !A.durum && p.d > A.s0 - 2) { A.durum = 1; o('kapisma'); } else if (A?.durum === 1 && p.d > A.s1) { A.durum = 3; o('dronkacti'); }
     for (const k in s) if (s[k] > 0 && (s[k] -= dt) <= 0) { s[k] = 0; o('gucbitti', k); }
     s.roket = Math.max(0, p.roket); s.heli = p.heli;
     this.kovala = Math.max(0, this.kovala - dt);
@@ -231,7 +244,8 @@ export class Oyun {
       const dz = a.z - p.d; if (dz > 9) continue;
       if (a.al || dz < -1) continue;
       const dx = Math.abs(a.serit * SERIT - p.x), dy = Math.abs(a.y - p.y - .8);
-      if ((dz < .7 && dx < .95 && dy < 1.15) || (mik && dz < 6 && dy < 3.5)) { a.al = true; this.toplanan++; if (p.kuy < 1 && !p.heli && !(p.roket > 0)) { p.kuy = Math.min(1, p.kuy + 1 / KUYRUK_ALEV + 1e-9); if (p.kuy === 1) o('kuyruk'); } this.say.alev++; this.puan += 5 * this.carpan * this.zor.puan; this.olay.push(['alev', a]); }
+      if ((dz < .7 && dx < .95 && dy < 1.15) || (mik && dz < 6 && dy < 3.5)) { a.al = true; this.toplanan++; if (p.kuy < 1 && !p.heli && !(p.roket > 0)) { p.kuy = Math.min(1, p.kuy + 1 / KUYRUK_ALEV + 1e-9); if (p.kuy === 1) o('kuyruk'); } this.say.alev++; this.puan += 5 * this.carpan * this.zor.puan; this.olay.push(['alev', a]);
+        if (A?.durum === 1 && --A.can <= 0) { A.durum = 2; for (const e of this.engel) if (e.tip === 'isin') e.yok = true; this.puan += 500 * this.carpan * this.zor.puan; this.toplanan += 25; this.say.dron++; this.olay.push(['dronvur']); } }
     }
     for (const g of this.guc) if (!g.al && Math.abs(g.z - p.d) < .9 && Math.abs(g.serit * SERIT - p.x) < 1 && Math.abs(g.y - p.y - .8) < 1.5) { g.al = true; this.gucVer(g.tip); }
     for (const g of this.esya) if (!g.al && Math.abs(g.z - p.d) < 1 && Math.abs(g.serit * SERIT - p.x) < 1.1 && Math.abs(g.y - p.y - .8) < 1.6) { g.al = true; this.puan += (g.mal ? 25 : 50) * this.carpan * this.zor.puan; if (!g.mal) o('esya', g.tip); else if (this.eksik.includes(g.tip)) { this.eksik.splice(this.eksik.indexOf(g.tip), 1); o('mal', g.tip); } }
@@ -251,4 +265,28 @@ export class Oyun {
   }
   /** Çarpmadan sonra devam: yakındaki engeller kalkar. */
   devam() { const p = this.p; this.bitti = null; this.kovala = 0; for (const e of this.engel) if (this.kutu(e, p.d)[0] < p.d + 26) e.yok = true; Object.assign(p, { y: 0, vy: 0, yerde: true, heli: 0, kay: 0, sek: 0, koruma: 2, x: p.serit * SERIT }); this.olay.push(['devam']); }
+}
+
+/** Alıştırma koşusu: hareketleri sırayla yaptıran kısa ve sabit bir parkur. Burada ölünmez, takılınan ders baştan denenir. */
+export class Alistirma extends Oyun {
+  constructor() { super(1, {}, 'kolay'); }
+  bacakEkle() {
+    const e = this.bacak.at(-1), no = this.bacak.length, k0 = e ? e.k1 + 1 : 0, k1 = no ? k0 + 7 : 5, B = { no, iz: no, b: no === 1 ? 5 : 0, k0, k1, z0: e ? e.K : -1e4, K: orta(k1), ikinci: false, ip: null, secilen: 0, yon: 1, sonraki: 0 };
+    if (no === 1) B.ip = { k: k0 + 1, s0: orta(k0 + 1), s1: orta(k0 + 2) + 14 }; this.bacak.push(B); return B;
+  }
+  uret() {
+    while (this.bacak.at(-1).K < this.p.d + 300) this.bacakEkle(); if (this.dersler) return;
+    const K = this.bacak[0].K, I = this.bacak[1].ip, koy = (tip, z, L, ek) => { for (const l of L) this.engel.push({ id: this.no++, b: 0, tip, serit: l, z, boy: .4, renk: l + 1, ...ek }); }, U = [-1, 0, 1];
+    this.dersler = [['yana', 0, 66], ['zipla', 66, 104], ['egil', 104, 146], ['uc', 146, 207], ['don', 207, K + 4], ['halat', I.s0 - 42, I.s0 + 3], ['atla', I.s0 + 3, I.s1 + 1]].map(([ad, bas, son]) => ({ ad, bas, son })); this.ders = 0; this.deneme = 0; this.bekle = false;
+    koy('tram', 50, [0], { boy: VAGON }); koy('alcak', 100, U); koy('kiris', 140, U); koy('tram', 190, U, { boy: VAGON });
+    for (const l of [-1, 1]) for (let z = 42; z < 62; z += 1.7) this.alevKoy(l, z, .8); for (const l of U) { for (let k = -3; k <= 3; k++) this.alevKoy(l, 100 + k, .8 + 2.1 * (1 - (k / 3.6) ** 2)); for (let z = 135; z < 146; z += 1.7) this.alevKoy(l, z, .6); for (let z = 187; z < 206; z += 1.7) this.alevKoy(l, z, HELI_Y + .8); }
+    this.ipDiz(I, rastgele(5));
+  }
+  adim(dt) {
+    if (this.bekle || this.tamam) return; this.temiz = 0; const p = this.p; if (!p.heli) p.kuy = 1; super.adim(dt); this.kovala = 0; const L = this.dersler[this.ders];
+    if (this.bitti) { this.bitti = null; this.bekle = true; this.deneme++; this.olay = this.olay.filter(q => q[0] !== 'bitti'); this.olay.push(['derstekrar']); return; }
+    if (L && p.d > L.son) { this.ders++; this.deneme = 0; this.olay.push(['ders']); } else if (!L && p.d > this.dersler.at(-1).son + 12) { this.tamam = true; this.olay.push(['dersbitti']); }
+  }
+  /** Takılınan dersin başına döner. */
+  geriAl() { const p = this.p, d = this.dersler[this.ders].bas; Object.assign(p, { d, x: p.serit * SERIT, onceki: p.serit, y: 0, vy: 0, yerde: true, kay: 0, tampon: 0, kayTampon: 0, sek: 0, koruma: 0, donus: 0, ip: 0, ipZ: 0, ipS: 0, heli: 0, kuy: 1 }); for (const a of this.alev) if (a.z > d) a.al = false; for (const e of this.engel) e.yok = false; this.olay.length = 0; this.bekle = false; }
 }

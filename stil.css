@@ -130,3 +130,22 @@ dialog,.kart,#gardirop,#kostumListe{scrollbar-width:thin;scrollbar-color:#12948a
 [data-goz] #uyari,[data-goz] #uyari.uzun{top:23%;font-size:18px;max-width:min(270px,60vw)}
 [data-goz] #esyaKart{scale:.82}
 @media(max-height:460px){[data-goz] #uyari,[data-goz] #uyari.uzun{top:4%}}
+
+/* ---- meydan okuma ---- */
+#meydanOyna{display:grid;justify-items:center;align-content:center;gap:1px;line-height:1.2;border-radius:20px;background:linear-gradient(#35dcb5,#17c79f);color:#05281f;box-shadow:0 4px 0 #0c8a6d;padding:9px 14px}#meydanOyna b{font-weight:800;font-size:18px;overflow-wrap:anywhere}#meydanOyna small{font-size:14.5px}
+#hedef{background:#0c7f6c;color:var(--krem);border-radius:14px;padding:3px 12px;font-size:15px;font-weight:800;box-shadow:0 3px 0 #0a2a3599;max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#hedef.gecti{background:var(--sari);color:#3a2600}
+#meydanSonuc{justify-self:center;background:#c9f3e6;color:#05281f;border-radius:12px;padding:4px 14px;line-height:1.25;overflow-wrap:anywhere}
+.kartAlt{display:grid;gap:12px}#bayrakAd{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center;text-align:left;font-size:15px}#kartPen{gap:12px}#kartResim{max-height:min(46dvh,430px)}#kartPen .ikili button{font-size:15px;padding-inline:8px;line-height:1.15}
+
+/* ---- dron kapışması ---- */
+#dronCan{display:none;position:absolute;left:var(--sol);top:calc(var(--ust) + 60px);width:172px;background:#a3182fe8;color:#fff;border-radius:16px;padding:6px 12px 8px;box-shadow:0 3px 0 #0a2a3599;font-size:14.5px;line-height:1.2}#dronCan b{font-weight:800;font-size:17px}#dronCan span{display:block;height:10px;margin:4px 0 3px;border-radius:6px;background:#0006;overflow:hidden}#dronBar{display:block;height:100%;background:var(--sari);transform-origin:left;transition:transform .15s}
+[data-kapisma] #hazirlik{display:none}[data-kapisma] #dronCan{display:block;animation:gir .3s ease-out}
+
+/* ---- alıştırma koşusu ---- */
+#ders,#dersGec{display:none}[data-ders] .sayilar,[data-ders] #hazirlik,[data-ders] #yonler,[data-ders] #uyari{display:none!important}
+[data-ders] #ders{position:absolute;left:50%;top:calc(var(--ust) + 64px);transform:translateX(-50%);width:min(340px,calc(100vw - 32px));display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:center;background:#0f3d4ce8;color:var(--krem);border-radius:22px;padding:12px 16px;box-shadow:0 4px 0 #0a2a3599}
+#dersNokta{grid-column:1/-1;display:flex;gap:6px;justify-content:center}#dersNokta i{width:22px;height:6px;border-radius:4px;background:#fff3}#dersNokta .tamam{background:var(--alev)}#dersNokta .simdi{background:var(--sari)}
+#dersOk{width:58px;height:58px;fill:none;stroke:var(--sari);stroke-width:7;stroke-linecap:round;stroke-linejoin:round}#ders b{display:block;font-size:21px;line-height:1.1;font-weight:800}#ders span{font-size:15.5px;line-height:1.25;display:block}
+#dersOk.yan{animation:dyan 1s ease-in-out infinite}#dersOk.yukari{animation:dyuk 1s ease-in-out infinite}#dersOk.asagi{animation:dasa 1s ease-in-out infinite}@keyframes dyan{50%{transform:translateX(9px)}}@keyframes dyuk{50%{transform:translateY(-8px)}}@keyframes dasa{50%{transform:translateY(8px)}}
+[data-ders] #dersGec{display:block;pointer-events:auto;position:absolute;right:var(--sag);top:var(--ust);font-size:15px;padding:6px 14px}#ders.oldu{background:#0c7f6c}
+@media(max-height:460px){[data-ders] #ders{top:var(--ust);width:min(330px,46vw);padding:8px 14px}#dersOk{width:40px;height:40px}#dronCan{left:calc(var(--sol) + 58px);top:var(--ust)}#meydanOyna{padding-block:4px}#meydanOyna small{display:none}#menu:has(#meydanOyna:not([hidden])) .rekor{display:none}}
