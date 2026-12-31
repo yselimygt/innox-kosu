@@ -2,7 +2,7 @@
 // gümüş gövde, siyah cam bandı, desenli paneller; mavi araç Alaaddin–Adliye, yeşil araç Üniversite hattının renginde.
 import * as THREE from 'three';
 import { TRAM_H, VAGON } from './mantik.js';
-import { bukuk, kutu, silindir, birles, hale, sik, ORTAK } from './yapi.js';
+import { bukuk, kutu, silindir, birles, hale, sik, ORTAK, tuvalDoku } from './yapi.js';
 
 const EN = 1.04, L = VAGON - .16, A = 1024, YAN = [768, 256], ON = [256, 384];
 export const RENK = [{ ad: 'mavi', ana: '#2fb4dc', koyu: '#1587b4', acik: '#c4ecf6', cizgi: '#5cc3e2', yazi: 'ADLİYE' }, { ad: 'yeşil', ana: '#0f7d56', koyu: '#075a3d', acik: '#e6ece9', cizgi: '#9db3aa', yazi: 'ALAADDİN' }];
@@ -41,9 +41,9 @@ function onCiz(x, r, isik) {
   x.fillStyle = '#39ff9a'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.save(); x.translate(1.04, .47); x.scale(.01, .01); x.font = '800 24px "Baloo 2","Trebuchet MS",sans-serif'; x.fillText(r.yazi, 0, 1, 130); x.restore();
   x.fillStyle = '#fff7dc'; for (const c of [.32, 1.76]) { x.beginPath(); x.arc(c, 1.9, .07, 0, 7); x.fill(); } x.restore();
 }
-const tuval = [0, 1].map(() => { const t = document.createElement('canvas'); t.width = t.height = A; return t; }), doku = tuval.map(t => { const d = new THREE.CanvasTexture(t); d.colorSpace = THREE.SRGBColorSpace; d.anisotropy = 4; return d; });
+const tuval = [0, 1].map(() => tuvalDoku(A, A)), doku = tuval.map(t => { t.doku.anisotropy = 4; return t.doku; });
 export function tramCiz() {
-  tuval.forEach((t, isik) => { const x = t.getContext('2d'); x.fillStyle = isik ? '#000' : '#fff'; x.fillRect(0, 0, A, A); RENK.forEach((r, i) => { x.save(); x.beginPath(); x.rect(0, i * 512, YAN[0], 256); x.clip(); x.translate(0, i * 512); yanCiz(x, r, true, isik); x.restore(); x.save(); x.beginPath(); x.rect(0, i * 512 + 256, YAN[0], 256); x.clip(); x.translate(0, i * 512 + 256); yanCiz(x, r, false, isik); x.restore(); x.save(); x.translate(YAN[0], i * 512); x.beginPath(); x.rect(0, 0, ...ON); x.clip(); onCiz(x, r, isik); x.restore(); }); doku[isik].needsUpdate = true; });
+  tuval.forEach((t, isik) => { const x = t.x; x.fillStyle = isik ? '#000' : '#fff'; x.fillRect(0, 0, A, A); RENK.forEach((r, i) => { x.save(); x.beginPath(); x.rect(0, i * 512, YAN[0], 256); x.clip(); x.translate(0, i * 512); yanCiz(x, r, true, isik); x.restore(); x.save(); x.beginPath(); x.rect(0, i * 512 + 256, YAN[0], 256); x.clip(); x.translate(0, i * 512 + 256); yanCiz(x, r, false, isik); x.restore(); x.save(); x.translate(YAN[0], i * 512); x.beginPath(); x.rect(0, 0, ...ON); x.clip(); onCiz(x, r, isik); x.restore(); }); t.yenile(); });
 }
 export const TRAM_MAT = bukuk(new THREE.MeshLambertMaterial({ map: doku[0], vertexColors: true, emissive: '#fff', emissiveMap: doku[1], emissiveIntensity: .25 }), s => {
   s.fragmentShader = 'uniform vec3 gokA,gokB;\n' + s.fragmentShader.replace('#include <opaque_fragment>', `float kn = 1. - abs(dot(normalize(vNormal), normalize(vViewPosition))); outgoingLight = mix(outgoingLight, mix(gokB, gokA, .3), pow(kn,5.)*.3);

@@ -96,7 +96,7 @@ let eklenen = 0;                      // bu koşuda keseye aktarılmış alev
 let yavas = 0, S, O = new Oyun(7), ekran = 'yukle', birikim = 0, son = 0, canlanma = 0, uyariT;
 const git = e => { ekran = e; document.body.dataset.ekran = e; };
 function duyur(y, sure = 1700) { const u = $('uyari'); u.textContent = y; u.classList.toggle('uzun', y.length > 24); u.classList.add('gor'); clearTimeout(uyariT); uyariT = setTimeout(() => u.classList.remove('gor'), sure); }
-function menu() { muzik(false); O = new Oyun(7); S.temizle(); dostHazir = false; S.dostMenu = false; $('dostNot').hidden = true; $('rekor').textContent = sayi(kayit.rekor); $('uye').textContent = sayi(kayit.uye); git('menu'); S.oyna('El_Sallama', .2); $('oyna').focus({ preventScroll: true }); }
+function menu() { muzik(false); O = new Oyun(7); S.temizle(); dostHazir = false; S.dostMenu = false; $('dostNot').hidden = true; $('rekor').textContent = sayi(kayit.rekor); git('menu'); S.oyna('El_Sallama', .2); $('oyna').focus({ preventScroll: true }); }
 function basla(tohum) { sesAc(); muzik(kayit.muzik); document.activeElement?.blur?.(); O = new Oyun(Number.isInteger(tohum) ? tohum : Date.now(), kayit.seviye, kayit.zorluk); O.carpan = kayit.carpan; sayilan = {}; eklenen = 0; canlanma = 0; birikim = 0; geri = 0; yavas = 0; $('geri').className = ''; S.temizle(); S.dostMenu = false; if (dostHazir) { dostHazir = false; const bu = O; setTimeout(() => O === bu && O.dostCagir(), 1300); } S.gecis = 1.1; S.oyna('Kosu', .3); $('uyari').classList.remove('gor'); git('kos'); bolge = 0; mevsim = S.mevsimAl(O); $('yonler').className = ''; $('esyaKart').classList.remove('gor'); hazirlikCiz(); setTimeout(() => ekran === 'kos' && duyur(BOLGE[0]), 900); if (!kayit.anlatildi) { kayit.anlatildi = true; sakla(); } }
 function durdur() { if (ekran === 'kos' && !O.bitti) { geri = 0; $('geri').className = ''; git('dur'); muzik(false); $('surdur').focus({ preventScroll: true }); } }
 function surdur() { if (ekran !== 'dur') return; document.activeElement?.blur?.(); git('kos'); O.p.koruma = Math.max(O.p.koruma, .8); sayimBasla(); }
@@ -126,7 +126,7 @@ function olaylar() {
   const p = O.p;
   for (const [ad, v] of O.olay) {
     cal(ad);
-    if (ad === 'alev') { S.alevUc(v, p.d); S.sac(2, p.x, p.y + 1, -.3, '#7dffd9', 5, .09, .35); }
+    if (ad === 'alev') { S.alevUc(v, p.d); S.sac(2, p.x, p.y + 1, -.3, '#ffb347', 5, .09, .35); }
     else if (ad === 'indi') S.sac(5, p.x, p.y + .1, 0, '#e9dcc6', 3, .1, .35);
     else if (ad === 'guc') { S.patla(p.x, p.y + 1, -.2, '#ffd34d', 2.4); duyur(GUC[v].ad); S.sac(18, p.x, p.y + 1, 0, '#ffd34d', 8, .14, .6); }
     else if (ad === 'esya') { S.patla(p.x, p.y + 1, -.2, '#ffd34d', 2); S.sac(22, p.x, p.y + 1, -.2, '#ffd34d', 8, .13, .7); esyaBul(v); titre(30); }
@@ -205,7 +205,7 @@ tik('oyna', () => { if (kayit.anlatildi) basla(); else { kayit.anlatildi = true;
 tik('birak', () => { kayit.kese += O.toplanan - eklenen; eklenen = O.toplanan; gorevIsle(); rekorYaz(Math.floor(O.puan)); sakla(); gecisle(menu); });
 tik('gorevAc', () => { gorevCiz(); pencereAc('gorevler'); }); tik('dukkanAc', () => { dukkanCiz(); pencereAc('dukkan'); });
 tik('kostumAc', () => { kostumCiz(); S.vitrin = true; pencereAc('gardirop'); }); $('gardirop').addEventListener('close', () => S.vitrin = false); $('kostumListe').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) kostumSec(b.dataset.k); });
-tik('albumAc', () => { albumCiz(); pencereAc('album'); }); tik('nasilAc', () => pencereAc('nasil')); tik('skorAc', skorAc); tik('skorAc2', skorAc); tik('ayarAc', () => { ayarCiz(); pencereAc('ayarlar'); });
+tik('albumAc', () => { albumCiz(); pencereAc('album'); }); tik('nasilAc', () => { $('ayarlar').close(); pencereAc('nasil'); }); tik('skorAc', skorAc); tik('skorAc2', skorAc); tik('ayarAc', () => { ayarCiz(); pencereAc('ayarlar'); });
 document.querySelectorAll('.kapat').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
 $('dukkanListe').addEventListener('click', e => { const k = e.target.closest('[data-al]')?.dataset.al; if (!k) return; const s = kayit.seviye[k] || 0; if (s > 4 || kayit.kese < fiyat(s)) return; kayit.kese -= fiyat(s); kayit.seviye[k] = s + 1; sakla(); cal('guc'); dukkanCiz(); });
 const sesYaz = () => { $('ses').setAttribute('aria-pressed', kayit.ses); sesKis(!kayit.ses); }; tik('ses', () => { kayit.ses = !kayit.ses; sesYaz(); sakla(); }); sesYaz();

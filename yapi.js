@@ -4,6 +4,14 @@ import * as THREE from 'three';
 import { BUK, rotaU as rota } from './rota.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 export const C = h => new THREE.Color(h);
+// Tuvalden ekran kartına doğrudan kopya bazı telefonlarda simsiyah çıkıyor; sekme arka plandan dönünce tuval de boşalabiliyor.
+// Bu yüzden pikseller belleğe okunur ve ham veri olarak yüklenir. Tarayıcı okumayı engelliyorsa tuval kullanılır.
+const okunur = (() => { try { const t = document.createElement('canvas'); t.width = t.height = 2; const x = t.getContext('2d', { willReadFrequently: true }); x.fillStyle = '#c86432'; x.fillRect(0, 0, 2, 2); const p = x.getImageData(0, 0, 2, 2).data; return Math.abs(p[0] - 200) < 9 && Math.abs(p[1] - 100) < 9 && Math.abs(p[2] - 50) < 9 && p[3] > 246; } catch { return false; } })();
+export function tuvalDoku(w, h) {
+  const t = document.createElement('canvas'); t.width = w; t.height = h; const x = t.getContext('2d', { willReadFrequently: true }); let d;
+  if (okunur) { d = new THREE.DataTexture(new Uint8Array(w * h * 4), w, h); d.magFilter = THREE.LinearFilter; d.minFilter = THREE.LinearMipmapLinearFilter; d.generateMipmaps = true; d.flipY = true; } else d = new THREE.CanvasTexture(t);
+  d.colorSpace = THREE.SRGBColorSpace; return { x, doku: d, yenile() { if (okunur) d.image.data = new Uint8Array(x.getImageData(0, 0, w, h).data.buffer); d.needsUpdate = true; } };
+}
 /** Bütün malzemelerin paylaştığı zaman ve gökyüzü değerleri. */
 export const ORTAK = { saat: { value: 0 }, gece: { value: 0 }, gokA: { value: C('#27a9d8') }, gokB: { value: C('#c9f1ea') }, kar: { value: 0 }, sonbahar: { value: 0 }, bahar: { value: 0 }, islak: { value: 0 } };
 export const TUR = { duz: 0, tas: 1, kiremit: 2, ahsap: 3, kaya: 4, yaprak: 5, parlak: 6, parke: 7, cim: 8 };
@@ -61,7 +69,7 @@ export const isikHaritasi = { value: null };
 export const MAT = bukuk(new THREE.MeshLambertMaterial({ vertexColors: true }), yuzey(false));
 export const ZEMIN = bukuk(new THREE.MeshLambertMaterial({ vertexColors: true }), yuzey(true)); ZEMIN.customProgramCacheKey = () => 'zemin';
 export const PARLAK = bukuk(new THREE.MeshBasicMaterial({ vertexColors: true }), s => {
-  s.vertexShader = 'varying float vK;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vK = 1.-abs(normalize(normalMatrix*mat3(instanceMatrix)*normal).z);'); s.fragmentShader = 'varying float vK;\n' + s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight += vec3(.35,.6,.5)*vK*vK;\n#include <opaque_fragment>');
+  s.vertexShader = 'varying float vK;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vK = 1.-abs(normalize(normalMatrix*mat3(instanceMatrix)*normal).z);'); s.fragmentShader = 'varying float vK;\n' + s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, vec3(1.,.8,.24), pow(1.-vK, 2.5)*.75);\n#include <opaque_fragment>');
 });
 /** Ray döşeli yol: dokusu bölgeye göre değişir, gölgesi ışık haritasından gelir. */
 export const yolMat = harita => { const m = bukuk(new THREE.MeshLambertMaterial({ map: harita }), s => {
@@ -155,8 +163,7 @@ export const TABELA = [['Etliekmek', NAR, KREM], ['Fırın Kebabı', LACI, SARI]
   ['Mevlana', TURK, KREM], ['Alaaddin', TURK, KREM], ['Sille', TURK, KREM], ['Çatalhöyük', '#8a4a2a', KREM], ['ALAADDİN', '#101c22', '#ffb52e'], ['MEVLANA', '#101c22', '#ffb52e'], ['ZAFER', '#101c22', '#ffb52e'], ['DİKKAT', '#101c22', '#ff6a5a'],
   ['Konya’ya hoş geldiniz', TURK, KREM], ['Zafer Caddesi', TURK, KREM], ['Sille', '#8a4a2a', KREM], ['Konya Ovası', '#3f7d3a', KREM], ['Hububat Deposu', KREM, LACI], ['Kaşıkçı', NAR, SARI], ['Çay Bahçesi', NAR, KREM], ['Alaaddin Parkı', '#3f7d3a', KREM],
   ['Meram Bağları', '#6d3f8a', KREM], ['Kelebekler Vadisi', '#d1487a', KREM], ['Selçuklu', '#1d5fa8', KREM], ['Bilim Merkezi', '#1d5fa8', KREM], ['Zazadin Han', '#8a4a2a', KREM], ['Aziziye Camii', TURK, KREM], ['Bağ Evi', '#6d3f8a', KREM], ['Japon Parkı', NAR, KREM], ['Kitap Kafe', LACI, SARI], ['Bisikletçi', '#3f7d3a', KREM], ['Yol kapalı', SARI, LACI], ['Kampüs', '#f49f20', '#18181b'], ['Kütüphane', LACI, KREM], ['Kantin', NAR, KREM], ['Uygulamalı Bilimler', KREM, LACI]];
-const TH = 2304, SATIR = 27, tuval = document.createElement('canvas'); tuval.width = 1024; tuval.height = TH;
-const doku = new THREE.CanvasTexture(tuval); doku.colorSpace = THREE.SRGBColorSpace; doku.anisotropy = 4;
+const TH = 2304, SATIR = 27, tuval = tuvalDoku(1024, TH), doku = tuval.doku; doku.anisotropy = 4;
 export const TABELA_MAT = bukuk(new THREE.MeshBasicMaterial({ map: doku }));
 // Topluluk panoları: [x, y, en, boy]. Logolar innomis.png içinden gelir; yüklenene kadar yazıyla çizilir.
 const PANO = { genis: [0, 1712, 640, 213], logo: [640, 1712, 384, 107], tas: [640, 1819, 384, 107], dik: [0, 1926, 189, 378], dik2: [189, 1926, 189, 378], amblem: [378, 1926, 256, 256], kayit: [640, 1926, 384, 107], kul: [640, 2033, 384, 107] };
@@ -175,9 +182,9 @@ function panoCiz(x) {
 }
 export function pano(ad, w, h, x, y, z, ry = 0) { const g = new THREE.PlaneGeometry(w, h), q = g.attributes.uv, [X, Y, W, H] = PANO[ad]; for (let k = 0; k < q.count; k++) q.setXY(k, (X + 1 + q.getX(k) * (W - 2)) / 1024, 1 - (Y + 1 + (1 - q.getY(k)) * (H - 2)) / TH); return g.rotateY(ry).translate(x, y, z); }
 export function tabelaCiz() {
-  const x = tuval.getContext('2d'), H = TH / SATIR; x.textAlign = 'center'; x.textBaseline = 'middle';
+  const x = tuval.x, H = TH / SATIR; x.textAlign = 'center'; x.textBaseline = 'middle';
   TABELA.forEach(([y, a, b], i) => { const u = i % 2 * 512, v = (i >> 1) * H, g = x.createLinearGradient(0, v, 0, v + H); g.addColorStop(0, '#ffffff38'); g.addColorStop(.5, '#ffffff00'); g.addColorStop(1, '#00000030'); x.fillStyle = a; x.fillRect(u, v, 512, H); x.fillStyle = g; x.fillRect(u, v, 512, H); x.strokeStyle = b; x.lineWidth = 3; x.strokeRect(u + 7, v + 7, 498, H - 14); x.fillStyle = b; x.font = '800 56px "Baloo 2","Trebuchet MS",sans-serif'; x.fillText(y, u + 256, v + H / 2 + 5, 460); }); panoCiz(x);
-  doku.needsUpdate = true;
+  tuval.yenile();
 }
 export function tabela(i, w, h, x, y, z, ry = 0) {
   const g = new THREE.PlaneGeometry(w, h), q = g.attributes.uv, u = i % 2 / 2, v = 1 - ((i >> 1) + 1) / SATIR;

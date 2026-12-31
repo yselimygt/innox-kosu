@@ -1,13 +1,13 @@
 // Innox Koşu – tramvay yolu dokuları ve önceden hesaplanan güneş gölgesi haritası.
 import * as THREE from 'three';
 import { SERIT } from './mantik.js';
-import { isikHaritasi, yolMat, sik } from './yapi.js';
+import { isikHaritasi, yolMat, sik, tuvalDoku } from './yapi.js';
 export const YOL_EN = 7.9, YOL_BOY = 8.8, PARCA_BOY = 44, GUNES = [-9, 17, 9];
 
 const rast = t => () => { t = (t * 16807) % 2147483647; return t / 2147483647; };
 /** tip: parke (gri taş, tarihi bölge), arnavut (Sille), cim (çimli hat) */
 function yolCiz(tip) {
-  const N = 1024, t = document.createElement('canvas'); t.width = t.height = N; const x = t.getContext('2d'), kx = N / YOL_EN, kz = N / YOL_BOY, r = rast({ parke: 11, arnavut: 23, cim: 37, park: 53 }[tip]), X = m => (m + YOL_EN / 2) * kx;
+  const N = 1024, T = tuvalDoku(N, N), x = T.x, kx = N / YOL_EN, kz = N / YOL_BOY, r = rast({ parke: 11, arnavut: 23, cim: 37, park: 53 }[tip]), X = m => (m + YOL_EN / 2) * kx;
   const ton = (h, s, l, o) => `hsl(${h} ${s}% ${l + (r() - .5) * o}%)`;
   if (tip === 'cim') {
     x.fillStyle = '#6da04a'; x.fillRect(0, 0, N, N); for (let i = 0; i < 9000; i++) { x.fillStyle = ton(88 + r() * 22, 40, 44, 22); const a = r() * N, b = r() * N; x.fillRect(a, b, 2 + r() * 3, 5 + r() * 9); }
@@ -25,7 +25,7 @@ function yolCiz(tip) {
     x.fillStyle = '#2b3034'; x.fillRect(X(c) - 7, 0, 14, N); const s = y < 0 ? -1 : 1, g = x.createLinearGradient(X(c) - 8, 0, X(c) + 8, 0); g.addColorStop(0, '#8d979d'); g.addColorStop(.5, '#f2f6f8'); g.addColorStop(1, '#9aa4aa'); x.fillStyle = g; x.fillRect(X(c) + (s > 0 ? -2 : -7), 0, 9, N);
   }
   if (tip === 'parke') { for (const c of [-3.86, 3.86]) { x.fillStyle = '#e9ecec'; x.fillRect(X(c) - 6, 0, 12, N); } x.fillStyle = '#3a4147'; for (const l of [-1, 0, 1]) { x.fillRect(X(l * SERIT - .42), 40, .84 * kx, .16 * kz); x.fillStyle = '#8b9398'; for (let i = 0; i < 9; i++) x.fillRect(X(l * SERIT - .38 + i * .09), 43, 5, .16 * kz - 6); x.fillStyle = '#3a4147'; } }
-  const d = new THREE.CanvasTexture(t); d.colorSpace = THREE.SRGBColorSpace; d.wrapT = THREE.RepeatWrapping; d.anisotropy = 8; return yolMat(d);
+  T.yenile(); T.x.canvas.width = 1; const d = T.doku; d.wrapT = THREE.RepeatWrapping; d.anisotropy = 8; return yolMat(d);
 }
 const yollar = {}; export const yolMalzeme = b => { const t = b > 3 && b < 7 ? 'park' : b < 2 || b > 6 ? 'parke' : b === 2 ? 'arnavut' : 'cim'; return yollar[t] ||= yolCiz(t); };
 

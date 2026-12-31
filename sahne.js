@@ -52,9 +52,11 @@ function pergolaGeo() {                // altından kayılan çardak
   for (const x of [-.55, .55]) p.push(kutu('#ffffff', .16, .5, .1, x, KIRIS_ALT + 1.1, .14), kutu('#ffffff', .16, .44, .1, x - .13, KIRIS_ALT + .76, .14, 0, 0, .8), kutu('#ffffff', .16, .44, .1, x + .13, KIRIS_ALT + .76, .14, 0, 0, -.8));
   for (let i = 0; i < 6; i++) p.push(yaprak(i % 2 ? '#b06fd0' : '#4f9e58', .36, -1.1 + i * .44, KIRIS_ALT + 1.85, 0, .7, i)); return sik(birles(p));
 }
+/** Alev: ortada kıvrılan uzun bir dil, çevresinde kısa diller. Dibi sarı, ucu kızıl. */
 function alevGeo() {
-  const P = [[0, -.34], [.17, -.29], [.27, -.13], [.27, .03], [.19, .2], [.09, .36], [0, .56]].map(q => new THREE.Vector2(...q)), g = boya(new THREE.LatheGeometry(P, 8), '#ffffff');
-  const p = g.attributes.position, c = g.attributes.color, a = C('#08a184'), b = C('#7dffd9'); for (let i = 0; i < p.count; i++) { const q = a.clone().lerp(b, (p.getY(i) + .34) / .9); c.setXYZ(i, Math.sqrt(q.r), Math.sqrt(q.g), Math.sqrt(q.b)); } return g;
+  const dil = (r, y0, y1, x, z, ac, kiv) => { const P = [0, .1, .25, .42, .6, .8, 1].map(u => new THREE.Vector2(r * [0, .72, 1, .86, .54, .22, 0][Math.round([0, .1, .25, .42, .6, .8, 1].indexOf(u))], y0 + (y1 - y0) * u)), g = boya(new THREE.LatheGeometry(P, 7), '#ffffff'), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const u = (p.getY(i) - y0) / (y1 - y0); p.setX(i, p.getX(i) + x + x * ac * u * u + Math.sin(u * 4.2) * kiv * u); p.setZ(i, p.getZ(i) + z + z * ac * u * u); } return g; };
+  const g = birles([dil(.27, -.38, .66, 0, 0, 0, .13), ...[0, 1, 2].map(i => { const a = i * 2.094 + .3; return dil(.17, -.34, .2 + i * .09, Math.cos(a) * .19, Math.sin(a) * .19, 1.1, .02); })]); g.computeVertexNormals();
+  const p = g.attributes.position, c = g.attributes.color, A = [C('#ffd23f'), C('#ff8a14'), C('#f0380f')]; for (let i = 0; i < p.count; i++) { const u = Math.min(1, Math.max(0, (p.getY(i) + .38) / .98)), q = u < .45 ? A[0].clone().lerp(A[1], u / .45) : A[1].clone().lerp(A[2], (u - .45) / .55); c.setXYZ(i, Math.sqrt(q.r), Math.sqrt(q.g), Math.sqrt(q.b)); } return g;
 }
 const gucGeo = {
   miknatis: () => birles([boya(new THREE.TorusGeometry(.32, .13, 8, 14, Math.PI), '#e8324f').rotateZ(Math.PI), ...[-.32, .32].flatMap(x => [kutu('#e8324f', .25, .2, .25, x, .1), kutu('#ffffff', .26, .18, .26, x, .28)])]),
@@ -106,7 +108,7 @@ export class Sahne {
     for (const c of [0, 1]) for (const u of ['tek', 'on', 'orta']) this.geo['tram' + c + u] = tramGeo(c, u);
     this.havuz = {}; this.canli = new Map(); this.gorunen = new Set();
     this.alevler = new THREE.InstancedMesh(alevGeo(), PARLAK, 260); this.alevler.frustumCulled = false; S.add(this.alevler);
-    const hg = new THREE.PlaneGeometry(2, 2); hg.setAttribute('color', new THREE.BufferAttribute(new Uint8Array([50, 255, 190, 0, 50, 255, 190, 0, 50, 255, 190, 0, 50, 255, 190, 0]), 4, true)); this.alevHale = new THREE.InstancedMesh(hg, this.haleAlev, 260); this.alevHale.instanceMatrix = this.alevler.instanceMatrix; this.alevHale.frustumCulled = false; this.alevHale.renderOrder = 10; S.add(this.alevHale);
+    const hg = new THREE.PlaneGeometry(2, 2); hg.setAttribute('color', new THREE.BufferAttribute(new Uint8Array([255, 120, 30, 0, 255, 120, 30, 0, 255, 120, 30, 0, 255, 120, 30, 0]), 4, true)); this.alevHale = new THREE.InstancedMesh(hg, this.haleAlev, 260); this.alevHale.instanceMatrix = this.alevler.instanceMatrix; this.alevHale.frustumCulled = false; this.alevHale.renderOrder = 10; S.add(this.alevHale);
     this.pMat = bukuk(new THREE.MeshBasicMaterial()); this.pm = new THREE.InstancedMesh(new THREE.OctahedronGeometry(1, 0), this.pMat, 180); this.pm.frustumCulled = false; this.pm.setColorAt(0, C('#fff')); S.add(this.pm); this.toz = []; this.renkler = {};
     // Toplanan alevler tilkiye uçar; alımlarda ışık halkası açılır.
     this.ucan = []; this.halkalar = []; this.halkaM = new THREE.InstancedMesh(new THREE.RingGeometry(.8, 1, 32), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, side: THREE.DoubleSide }), 16); this.halkaM.setColorAt(0, C('#000')); this.halkaM.frustumCulled = false; this.halkaM.renderOrder = 11; this.halkaM.count = 0; S.add(this.halkaM); this.kDus = { x: 0, v: 0, sifirla() { this.x = this.v = 0; } };
@@ -234,7 +236,7 @@ export class Sahne {
     this.haleFar.guc.value = .8 + .2 * Math.sin(t * 9); this.ikazMat.color.copy(this.renkAl(this.az || t % .5 < .3 ? '#fffbe0' : '#ffb400'));
     for (const [id, L] of this.canli) if (!var_.has(id)) { this.sal(L); this.canli.delete(id); }
     let n = 0; const m = this.m; m.rotation.set(0, 0, 0);
-    for (const c of o.alev) { if (c.al || c.z - d > 120 || c.z < d - 5 || n >= 260) continue; c.no ??= o.bacakBul(c.z).no; if (!yerlestir(o, m, c.serit * SERIT, c.y + .08 * Math.sin(t * 5 + c.z), c.z, c.no)) continue; m.rotation.y = t * 3.2 - c.z * .25; m.scale.setScalar(.85 + .05 * Math.sin(t * 6 + c.z)); m.updateMatrix(); this.alevler.setMatrixAt(n++, m.matrix); }
+    for (const c of o.alev) { if (c.al || c.z - d > 120 || c.z < d - 5 || n >= 260) continue; c.no ??= o.bacakBul(c.z).no; if (!yerlestir(o, m, c.serit * SERIT, c.y + .08 * Math.sin(t * 5 + c.z), c.z, c.no)) continue; m.rotation.y = t * 3.2 - c.z * .25; { const f = Math.sin(t * 11 + c.z * 2.3) * .07; m.scale.set(.76 - f * .5, .8 + f, .76 - f * .5); } m.updateMatrix(); this.alevler.setMatrixAt(n++, m.matrix); }
     for (let i = this.ucan.length; i--;) { const c = this.ucan[i], u = c.t += dt / .17; if (u >= 1 || n >= 260) { this.ucan.splice(i, 1); continue; } const k = u * u; m.position.set(c.x + (p.x - c.x) * k, c.y + (p.y + .95 - c.y) * k + Math.sin(u * Math.PI) * .25, c.z * (1 - k) - .25); m.rotation.y = t * 9; m.scale.setScalar(.85 * (1 - k * .75)); m.updateMatrix(); this.alevler.setMatrixAt(n++, m.matrix); }
     this.alevler.count = this.alevHale.count = n; this.alevHale.visible = Q[4]; this.alevler.instanceMatrix.needsUpdate = true;
     // Innox

@@ -73,12 +73,10 @@ dialog,.kart,#gardirop,#kostumListe{scrollbar-width:thin;scrollbar-color:#12948a
 #seri{font-size:15px;font-weight:600}#gunlukListe li:first-child{border-top:0;padding-top:0}
 #album{width:min(640px,calc(100vw - 28px))}#albumListe{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}#albumListe li{display:grid;grid-template-columns:1fr;justify-items:center;align-content:start;text-align:center;gap:2px;background:#fff;border:0;border-radius:16px;padding:8px 10px 12px;line-height:1.2}#albumListe img{width:92px;height:92px}#albumListe span{color:#c94400;letter-spacing:1px}#albumListe small{font-size:15px}#albumListe .yok{background:#fff8}#albumListe .yok img{filter:brightness(0) opacity(.22)}
 #nasilListe li{grid-template-columns:52px 1fr;gap:14px}#nasilListe svg{width:52px;height:52px;padding:7px;border-radius:14px;background:var(--mor);fill:none;stroke:var(--sari);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}#nasilListe b{display:block;font-weight:800}
-@media(max-height:460px){#menu .ikili{grid-template-columns:repeat(3,1fr);gap:8px}#menu .ikili button{padding:6px 8px;font-size:15px}#yonler{top:26%}.yn svg{width:40px;height:40px}}
-@media(max-width:360px){#menu .ikili button{padding:8px 6px;font-size:15px}}
+@media(max-height:460px){#yonler{top:26%}.yn svg{width:40px;height:40px}}
 
 /* ---- InnoMIS Topluluğu ---- */
 .logo{display:block;width:min(190px,46vw);height:auto;margin:0 auto 10px;padding:9px 14px;box-sizing:content-box;background:#18181be6;border-radius:16px}
-a.rekor{pointer-events:auto;color:#2a0d00;background:linear-gradient(#ffb648,#f49f20);box-shadow:0 3px 0 #b36a00;text-decoration:none;font-weight:800;min-height:32px}a.rekor:focus-visible{outline:4px solid var(--sari);outline-offset:3px}
 #hazirlik{position:absolute;left:var(--sol);top:calc(var(--ust) + 60px);background:#0f3d4cd9;color:var(--krem);border-radius:16px;padding:6px 10px 7px;box-shadow:0 3px 0 #0a2a3599;font-size:15px;line-height:1.15;max-width:172px}#hazirlik b{display:block;font-weight:800}#etkMal{display:flex;gap:4px;margin-top:4px}#etkMal img{width:34px;height:34px;border-radius:10px;background:#ffffff1f;filter:grayscale(1) brightness(1.5);opacity:.6;transition:.2s}#etkMal .var{background:#17c79f;filter:none;opacity:1}#hazirlik.tamam{background:#c94400}#hazirlik.tamam{animation:zip .5s infinite}
 #esyaKart img{object-fit:contain}#esyaKart img[src="innomis-logo.png"]{width:104px;height:40px;background:#18181b;border-radius:10px;padding:6px}
 #bitti dl{grid-template-columns:repeat(3,1fr)}#topUye{font-size:17px;font-weight:800;color:#c94400}
@@ -94,3 +92,10 @@ a.rekor{pointer-events:auto;color:#2a0d00;background:linear-gradient(#ffb648,#f4
 [data-ekran=bitti] .kart dl,[data-ekran=bitti] .kart>button,[data-ekran=bitti] .kart>.ikili{animation:gir .4s .6s cubic-bezier(.2,1.3,.4,1) both}[data-ekran=bitti] .kart>#tekrar{animation-delay:.68s}[data-ekran=bitti] .kart>.ikili{animation-delay:.76s}
 #yeniRekor{animation:nabiz .9s ease-in-out infinite alternate}@keyframes nabiz{to{transform:scale(1.07)}}
 @media(prefers-reduced-motion:reduce){#gecis,#geri.gor,#puan.bin,#yeniRekor,.kart,.kart>*{animation:none!important}#geri.gor{opacity:1}}
+
+/* ---- sade ana menü ---- */
+.secim{display:grid;grid-template-columns:repeat(5,1fr);background:linear-gradient(#fffdf8,#ffefd6);border-radius:20px;padding:4px;box-shadow:0 4px 0 #b3cfcf;pointer-events:auto}
+.secim button{display:grid;justify-items:center;align-content:center;gap:3px;background:none;box-shadow:none;border-radius:16px;padding:8px 2px;min-height:62px;font-size:14px;line-height:1.1}.secim button:active{background:#12948a22;box-shadow:none}.secim .ik{width:26px;height:26px}
+@media(hover:hover){.secim button:hover{background:#12948a1c}}
+.bag{display:grid;place-items:center;min-height:48px;border-radius:16px;background:linear-gradient(#ffb648,#f49f20);color:#2a0d00;font-weight:800;text-decoration:none;box-shadow:0 4px 0 #b36a00}.bag:focus-visible{outline:4px solid var(--turuncu);outline-offset:3px}
+@media(max-height:460px){.secim button{min-height:52px;padding:4px 2px}}
