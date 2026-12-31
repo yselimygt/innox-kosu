@@ -24,7 +24,7 @@ const FX = {
   bitti(t) { hisirti(t, .5, 500, .9, 80); [0, -3, -7, -12].forEach((d, i) => nota(392 * 2 ** (d / 12), t + .15 + i * .14, .3, { tip: 'square', g: .12 })); },
   gorev(t) { [0, 7, 12, 19].forEach((d, i) => nota(440 * 2 ** (d / 12), t + i * .09, .35, { g: .2 })); }, tik(t) { nota(700, t, .07, { g: .15 }); },
 };
-FX.kalkankir = FX.kir;
+FX.kalkankir = FX.kir; FX.dost = t => { [0, 7, 12, 16, 19, 24].forEach((d, i) => nota(330 * 2 ** (d / 12), t + i * .07, .26, { tip: 'square', g: .11 })); nota(120, t, .5, { tip: 'sawtooth', f2: 480, g: .12 }); };
 FX.don = t => nota(880, t, .08, { g: .12 }); FX.dondu = t => { hisirti(t, .3, 700, .4, 2200); }; FX.ip = t => { nota(1200, t, .12, { tip: 'sine', g: .14 }); hisirti(t, 1.9, 2400, .22, 3600); }; FX.ipbitti = t => hisirti(t, .12, 1500, .25, 500);
 FX.mal = t => [0, 5, 9].forEach((d, i) => nota(659 * 2 ** (d / 12), t + i * .07, .22, { tip: 'triangle', g: .24 })); FX.etkinlik = t => { [0, 4, 7, 12, 7, 12, 16].forEach((d, i) => nota(440 * 2 ** (d / 12), t + i * .1, .36, { g: .2 })); hisirti(t + .3, 1.4, 1800, .3, 2600); };
 FX.esya = t => [0, 4, 7, 11, 14, 19].forEach((d, i) => nota(587 * 2 ** (d / 12), t + i * .06, .3, { tip: 'sine', g: .2 }));

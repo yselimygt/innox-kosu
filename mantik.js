@@ -13,6 +13,8 @@ export const ESYA = {                    // koleksiyon: ad, çıktığı bölgel
 export const MALZEME = { afis: 'Afiş', kart: 'Yaka kartları', laptop: 'Sunum', ikram: 'Etliekmek ikramı' };
 /** İpte ayakların yüksekliği. */
 export const ipY = (I, d) => { const u = Math.min(1, Math.max(0, (d - I.s0) / (I.s1 - I.s0))); return 3.1 - 1.9 * u - 2.6 * u * (1 - u); };
+/** Robot dostun yanında kaldığı süre. */
+export const DOST_SURE = 12;
 const YERCEKIMI = 34, ZIPLA_V = 12.6, KAY_SURE = .62, UCUS_Y = 7.2;
 export const GUC = {
   miknatis: { ad: 'Mıknatıs', acik: 'Çevredeki alevleri çeker', sure: 8 },
@@ -35,7 +37,7 @@ export class Oyun {
     this.r = rastgele(tohum); this.seviye = seviye;
     this.p = { d: 0, x: 0, serit: 0, onceki: 0, y: 0, vy: 0, yerde: true, kay: 0, tampon: 0, kayTampon: 0, sek: 0, koruma: 0, roket: 0, kol: 0, donus: 0, sonYon: 1, ip: 0 };
     this.engel = []; this.alev = []; this.guc = []; this.esya = []; this.bacak = []; this.kolSon = 0; this.esyaUz = 130; this.eksik = Object.keys(MALZEME); this.malUz = 60;
-    this.sure = { miknatis: 0, kalkan: 0, ikikat: 0, roket: 0 };
+    this.sure = { miknatis: 0, kalkan: 0, ikikat: 0, roket: 0, dost: 0 }; this.dostGeldi = false;
     this.kovala = 0; this.puan = 0; this.toplanan = 0; this.carpan = 1; this.bitti = null;
     this.olay = []; this.say = { zipla: 0, kay: 0, alev: 0, guc: 0, cati: 0, mesafe: 0, kose: 0, ip: 0, esya: 0, etkinlik: 0 };
     this.no = 0; this.uz = 34; this.oncekiUz = 0; this.dolu = [0, 0, 0]; this.fiz = [0, 0, 0]; this.gucUz = 170; this.ucusUz = 0;
@@ -186,6 +188,7 @@ export class Oyun {
   adim(dt) {
     if (this.bitti) return;
     const p = this.p, d0 = p.d, s = this.sure, o = this.bildir;
+    if (s.dost > 0) { p.koruma = Math.max(p.koruma, s.dost < dt * 2 ? 1.6 : .2); this.kovala = 0; }   // robot dostun üstündeyken engeller kırılır
     const c = this.fizik(p, dt, o);
     if (p.kol !== this.kolSon) { this.bacak[this.kolSon].secilen = p.sonYon; this.kolSon = p.kol; this.say.kose++; if (!this.eksik.length) { this.eksik = Object.keys(MALZEME); this.malUz = Math.max(this.uz, p.d + 40); this.puan += 300 * this.carpan * this.zor.puan; o('etkinlik'); } }
     this.uret();
@@ -212,6 +215,8 @@ export class Oyun {
       this.engel = this.engel.filter(e => !e.yok && this.kutu(e, p.d)[1] > p.d - 14); this.alev = this.alev.filter(a => !a.al && a.z > p.d - 8); this.guc = this.guc.filter(g => !g.al && g.z > p.d - 8); this.esya = this.esya.filter(g => !g.al && g.z > p.d - 8);
     }
   }
+  /** Gizli kombo: robot köpek taraf değiştirir. Koşu başına bir kez. */
+  dostCagir() { if (this.bitti || this.dostGeldi) return false; this.dostGeldi = true; this.sure.dost = DOST_SURE; this.sure.ikikat = Math.max(this.sure.ikikat, DOST_SURE); this.kovala = 0; this.olay.push(['dost']); return true; }
   gucVer(tip) {
     const t = GUC[tip].sure * (1 + .2 * (this.seviye[tip] || 0)); this.sure[tip] = t; this.say.guc++; this.olay.push(['guc', tip]);
     if (tip === 'roket') {

@@ -19,7 +19,7 @@ export class Hareket {
     const al = n => kok.getObjectByName(n); this.kok = kok; this.gogus = al('gogus'); this.bas = al('bas'); this.kulak = [al('kulak_L'), al('kulak_R')]; this.kuyruk = [1, 2, 3, 4, 5, 6].map(i => al('kuyruk_' + i)).filter(Boolean); this.kol = [al('ust_kol_L'), al('ust_kol_R')];
     this.kemikler = [this.gogus, this.bas, ...this.kulak, ...this.kuyruk, ...['ust_kol_L', 'on_kol_L', 'ust_kol_R', 'on_kol_R'].map(al)].filter(Boolean); this.ham = this.kemikler.map(k => k.quaternion.clone());
     this.yan = new Yay(170, 17); this.dik = new Yay(150, 15); this.kulY = new Yay(260, 11); this.kulD = new Yay(240, 11); this.kuyY = this.kuyruk.map((_, i) => new Yay(190 - i * 18, 13 - i * 1.1)); this.kuyD = this.kuyruk.map((_, i) => new Yay(180 - i * 18, 13 - i * 1.1));
-    this.bakX = new Yay(60, 13); this.bakY = new Yay(60, 13); this.sendele = 0; this.kayE = 0; this.numara = null; this.t = 0; this.bekle = 7; this.P = new THREE.Quaternion(); this.R = new THREE.Quaternion(); this.Q = new THREE.Quaternion(); this.imlec = { x: 0, y: 0 };
+    this.bakX = new Yay(60, 13); this.bakY = new Yay(60, 13); this.sendele = 0; this.kayE = 0; this.binE = 0; this.numara = null; this.t = 0; this.bekle = 7; this.P = new THREE.Quaternion(); this.R = new THREE.Quaternion(); this.Q = new THREE.Quaternion(); this.imlec = { x: 0, y: 0 };
   }
   /** Klip değiştirir. Yarıda kesilen geçişlerde ağırlıklar toplamı hep 1 kalır, poz sıçramaz. */
   oyna(ad, gec = .12, hiz = 1) {
@@ -56,6 +56,7 @@ export class Hareket {
     const ky = this.kulY.izle(s, dt), kd = this.kulD.izle(v, dt); this.kulak.forEach((k, i) => this.dondur(k, -(g.kos ? .1 + g.hiz * .22 : 0) - kd * .026 + (g.kos && g.yer ? Math.sin(t * 19 + i * .8) * .05 : 0), 0, ky * .022));
     // kuyruk: her boğum bir öncekini gecikmeyle izler, kamçı gibi savrulur
     let hy = s, hd = v; this.kuyruk.forEach((k, i) => { const a = this.kuyY[i].izle(hy, dt), b = this.kuyD[i].izle(hd, dt); hy = a * 1.12; hd = b * 1.1; const d = g.kos ? Math.sin(t * 9 - i * .75) * (.03 + i * .008) : Math.sin(t * 1.9 - i * .6) * .025; this.dondur(k, -b * .012, a * .02 + d - g.viraj * .5, 0); });
+    this.binE += ((g.bin ? 1 : 0) - this.binE) * (1 - Math.exp(-dt * 10)); if (this.binE > .01) { const b = this.binE, w = Math.sin(t * 6) * .12; this.dondur(this.gogus, .16 * b, 0, 0); this.dondur(this.kol[0], 0, 0, b * (.95 + w)); this.dondur(this.kol[1], 0, 0, -b * (.95 - w)); }   // binekte denge
     if (sn) { const k = Math.min(1, sn * 2.2); this.dondur(this.kol[0], 0, 0, k * (1.1 + sal * .8)); this.dondur(this.kol[1], 0, 0, -k * (1.1 - sal * .8)); }
     if (g.menu && !g.vitrin && this.ad === 'Bekleme' && (this.bekle -= dt) < 0) { this.bekle = 8 + Math.random() * 7; this.oyna(Math.random() < .55 ? 'El_Sallama' : 'Sevinme', .35); }
   }
