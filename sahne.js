@@ -12,6 +12,7 @@ import { KOSTUM } from './kostum.js';
 import { Hareket } from './hareket.js';
 import { Goz } from './goz.js';
 import { Kopek, SIRT } from './kopek.js';
+import { OZEL, susGeo, susMat } from './ozel.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), OLCEK = 1.7, PARCA_N = 6, ASKI = 2.42, HALAT = 58, YUKARI = new THREE.Vector3(0, 1, 0);
 export const MEVSIM = ['İlkbahar', 'Yaz', 'Sonbahar', 'Kış'];
@@ -221,7 +222,7 @@ export class Sahne {
   temizle() { for (const L of this.canli.values()) this.sal(L); this.canli.clear(); this.toz.length = 0; this.dronZ = this.kopekZ = 9; this.binY = 0; this.sapma = this.on = this.gokYaw = this.gunYaw = this.dususT = this.kolE = 0; this.ucan.length = this.atis.length = 0; this.bossG = this.bossDus = this.bossVur = 0; this.boss.visible = this.bayrakM.visible = false; for (const m of this.isinlar) m.visible = false; this.geriT = 0; this.sonX = null; this.kDus.sifirla(); this.h?.sifirla(); this.gozT = 0; this.goz.ilk = true; this.yerdeydi = true; this.roketteydi = false; }
   /** Kemiği dünyada verilen yöne çevirir (halata tutunan kollar için). */
   yonelt(k, x, w = 1) { if (!k || w <= 0) return; const v = this.gv.set(x, 1, 0).normalize(), a = this.q1 ||= new THREE.Quaternion(), b = this.q2 ||= new THREE.Quaternion(); k.parent.getWorldQuaternion(a).invert(); a.multiply(b.setFromUnitVectors(YUKARI, v)); w < 1 ? k.quaternion.slerp(a, w) : k.quaternion.copy(a); k.updateMatrixWorld(true); }
-  mevsimAl(o) { return this.mevsimSec >= 0 ? this.mevsimSec : (this.mevsimBas + (o.p.kol >> 1)) % 4; }
+  mevsimAl(o) { return this.mevsimSec >= 0 ? this.mevsimSec : this.ozel?.mevsim >= 0 ? this.ozel.mevsim : (this.mevsimBas + (o.p.kol >> 1)) % 4; }
   sac(n, x, y, z, renk, h = 4, r = .12, omur = .5) { if (this.gizli) { z -= 3; y -= .5; r *= .42; h *= .8; n = Math.ceil(n * .55); omur *= .8; } for (let i = 0; i < n && this.toz.length < 180; i++) this.toz.push({ x, y, z, vx: (Math.random() - .5) * h, vy: Math.random() * h * .9, vz: (Math.random() - .5) * h, r: r * (.6 + Math.random() * .7), t: omur, o: omur, c: this.renkAl(renk), g: 9 }); }
   /** Tilki Gözü'nde eşyalar göz hizasının altında ve küçüktür, yaklaştıkça yolu kapatmasın diye daha da küçülür. Alma mesafesi değişmez. */
   kuc(uzak) { return this.gizli ? .78 * Math.min(1, Math.max(.36, uzak / 13)) : 1; }
@@ -252,12 +253,23 @@ export class Sahne {
     else { this.bossG += ((akt ? 1 : 0) - this.bossG) * yumus(akt ? 3 : 2); M.visible = this.bossG > .03 && !this.menude; this.bossVur = Math.max(0, this.bossVur - dt * 5); const g = this.bossG, hx = ilk.length ? ilk.reduce((a, e) => a + e.serit * SERIT, 0) / ilk.length * .6 : 0; M.position.set(M.position.x + (hx - M.position.x) * yumus(4), 4.3 + (1 - g) * 9 + Math.sin(t * 3) * .18, -15 - (1 - g) * 14); M.rotation.set(.3 - this.bossVur * .5, Math.PI + Math.sin(t * 1.7) * .12, Math.sin(t * 2.6) * .1 + this.bossVur * .3 * Math.sin(t * 60)); M.scale.setScalar(2.1 * (1 + this.bossVur * .12)); }
     this.isinlar.forEach((m, i) => { const e = ilk[i]; m.visible = !!e && e.z - d < 30 && this.bossG > .7 && !this.bossDus; if (!m.visible) return; const s = Math.max(e.z, Math.min(e.z + e.boy, d + 9)), h = this.gv.set(e.serit * SERIT, .1, d - s); m.position.copy(M.position).y -= .5; h.sub(m.position); m.scale.set(1.3, h.length(), 1.3); m.quaternion.setFromUnitVectors(YUKARI, h.normalize()); });
   }
+  /** Özel günü açar ya da kapatır (null). */
+  ozelKur(ad) {
+    if (this.ozelAd === ad) return; this.ozelAd = ad; this.ozel = ad ? OZEL[ad] : null; for (const g of this.susler || []) g.removeFromParent(); this.susler = []; if (!ad) return;
+    const G = susGeo(this.ozel.sus); this.haleSus ||= haleMat(); for (let i = 0; i < 4; i++) { const g = new THREE.Group(); for (const k in G) { const m = new THREE.Mesh(G[k], k === 'kati' ? MAT : k === 'hale' ? this.haleSus : susMat(k)); m.frustumCulled = false; if (k === 'hale') { m.renderOrder = 10; g.hale = m; } g.add(m); } g.visible = false; this.S.add(g); this.susler.push(g); }
+  }
+  /** Süsler parçaların birleştiği yere asılır; köşe ve halat bölümlerinde yer almaz. */
+  susCiz(o, d, dt, gece) {
+    if (!this.ozel) return; this.haleSus.guc.value = .28 + .5 * gece; const k0 = Math.floor((d - 48 - PARCA / 2 - 4) / PARCA) + 1;
+    this.susler.forEach((g, i) => { const k = k0 + ((i - k0) % 4 + 4) % 4, z = orta(k) + PARCA / 2, B = o.bacakBul(z); g.visible = !(z < 40 || z > B.K - 8 || z < B.z0 + 8 || (B.ip && z > B.ip.s0 - 6 && z < B.ip.s1 + 6)) && yerlestir(o, g, 0, 0, z, B.no); if (g.hale) g.hale.visible = KALITE[this.basamak][4]; });
+    if (this.ozel.fisek && !this.az && gece > .4 && (this.fisekT = (this.fisekT ?? 1) - dt) <= 0) { this.fisekT = 1.6 + Math.random() * 2.2; const y = (Math.random() < .5 ? -1 : 1) * (7 + Math.random() * 13); this.kivilcim({ x: this.K.position.x + y, y: 17 + Math.random() * 7, z: -52 - Math.random() * 14 }, 34, ['#ffd34d', '#ff6a8a', '#36e3b4', '#8fd0ff'][Math.random() * 4 | 0], 15, .46, 1.3); }
+  }
   renkAl(r) { return this.renkler[r] ||= C(r); }
 
   ciz(dt, o, durum) {
     this.oyun = o;     dt = Math.min(dt, .1); this.t += dt; const p = o.p, t = this.t, d = p.d, yumus = k => 1 - Math.exp(-k * dt), Q = KALITE[this.basamak]; this.menude = durum === 'menu';
     // zaman ve kıvrım
-    const u = d / BOLGE_BOY % 4, i0 = u | 0, a = ZAMAN[i0], b = ZAMAN[(i0 + 1) % 4], q = THREE.MathUtils.smoothstep(u - i0, .7, 1), kr = (h, i) => h.lerpColors(a[i], b[i], q), ks = i => a[i] + (b[i] - a[i]) * q;
+    const u = (d / BOLGE_BOY + (this.ozel?.faz || 0)) % 4, i0 = u | 0, a = ZAMAN[i0], b = ZAMAN[(i0 + 1) % 4], q = THREE.MathUtils.smoothstep(u - i0, .7, 1), kr = (h, i) => h.lerpColors(a[i], b[i], q), ks = i => a[i] + (b[i] - a[i]) * q;
     kr(ORTAK.gokA.value, 0); kr(ORTAK.gokB.value, 1); kr(this.gokMat.uniforms.g.value, 2); this.S.fog.color.copy(ORTAK.gokB.value); this.gunes.color.copy(this.gokMat.uniforms.g.value); this.gunes.intensity = ks(3); kr(this.ortam.color, 4); this.ortam.intensity = ks(5); kr(this.ortam.groundColor, 6);
     const gece = ORTAK.gece.value = ks(7); ORTAK.saat.value = t; this.haleGece.guc.value = gece * .85; TRAM_MAT.emissiveIntensity = gece * .55;
     const dn = this.az ? 0 : this.dikey ? .75 : 1, yk = this.az ? .5 : 1;
@@ -275,7 +287,7 @@ export class Sahne {
       this.doldur(g, sc[0], sc[1]);
       k.cam.visible = k.cam.dolu; k.tabela.visible = k.tabela.dolu && i < 5; k.ince.visible = k.ince.dolu && i <= Q[3]; k.hale.visible = k.hale.dolu && Q[4] && gece > .05;
     }
-    this.bacakCiz(o, d, gece, Q); this.bayrakCiz(o, d); this.kapismaCiz(o, dt, durum, yumus);
+    this.bacakCiz(o, d, gece, Q); this.bayrakCiz(o, d); this.kapismaCiz(o, dt, durum, yumus); this.susCiz(o, d, dt, gece);
     // engel, güç, alev
     const var_ = this.gorunen; var_.clear();
     for (const e of o.engel) {
